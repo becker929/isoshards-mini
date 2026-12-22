@@ -81,3 +81,6 @@ python3 render_video.py
 # Optional parameterized render
 python3 render_video.py --scenario eclipse --duration 30 --seed 7
 ```
+
+## License
+MIT. See `LICENSE`.
