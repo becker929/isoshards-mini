@@ -34,7 +34,7 @@ with open(out_path, "w", encoding="utf-8") as f:
 print(f"      Wrote {out_path} ({len(js)} bytes)")
 PY
 
-echo "[4/4] Running workspace parity tests (12/12 rules_trace.json) + Node.js WASM smoke test..."
+echo "[4/4] Running the tests (12 reference games in rules_trace.txt) + Node.js WASM smoke test..."
 cargo test --release --workspace --quiet
 if command -v node >/dev/null 2>&1; then
   for f in sim_wasm.js page/*.js; do node --check "$f"; done
@@ -63,9 +63,12 @@ if command -v node >/dev/null 2>&1; then
     if (!page.includes("wasmSim.")) throw new Error("page/ never calls the rules: is this check looking in the right place?");
     const gone = [...new Set([...page.matchAll(/wasmSim\.(\w+)\(/g)].map((m) => m[1]))].filter((k) => typeof sim[k] !== "function");
     if (gone.length) throw new Error("page/ calls missing bridge methods: " + gone.join(", "));
-    // Assign Maya (ci=0) to east solar and build a battery on far
-    if (!sim.assignCrew(0, "east")) throw new Error("assignCrew failed");
-    if (!sim.build("far", "battery")) throw new Error("build battery failed");
+    // Put Maya (ci=0) on the panels, send someone to look around, and build a battery
+    const taken = st.machines.map((m) => m.id);
+    const free = sim.world.slots.find((s) => s.region === 0 && s.plot && !taken.includes(s.id)).id;
+    if (!sim.assignCrew(0, st.machines.find((m) => m.type === "solar").id)) throw new Error("assignCrew failed");
+    if (!sim.lookAt(sim.world.regions.findIndex((_, i) => sim.canLook(i)))) throw new Error("lookAt failed");
+    if (!sim.build(free, "battery")) throw new Error("build battery failed");
     for (let i = 0; i < 100; i++) { sim.step(0.05, -1); sim.drainUiEvents(); }
 
     // Exact save/load roundtrip via base64

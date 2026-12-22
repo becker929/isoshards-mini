@@ -1,6 +1,5 @@
 //! Every price, number and list in the game. Change the balance here.
 
-pub const GRID_SIZE: usize = 19;
 pub const SHIFT_SEC: f64 = 20.0;
 pub const DAY_SHIFTS: u32 = 3;
 pub const CYCLE: u32 = 12;
@@ -8,10 +7,21 @@ pub const SUPPLY_AT: [u32; 2] = [3, 9];
 pub const CREW_AT: [u32; 1] = [10];
 pub const POST_AT: u32 = 6;
 pub const BEACON_STAGES: u8 = 4;
+/// Lighting the beacon: it has to shine for a whole day, through a storm
+pub const LIGHT_SEC: f64 = SHIFT_SEC * DAY_SHIFTS as f64;
+/// What the light draws, on top of the beacon itself
+pub const LIGHT_DRAW: f64 = 5.0;
+/// Below this there is no power
+pub const DARK: f64 = 1.5;
+/// How long a look at new land takes, once there
+pub const LOOK_SEC: f64 = 5.0;
+/// Machines wear a little faster every day, the same everywhere. Old ground is as good as new.
+pub const AGE: f64 = 0.03;
 
-pub const PARTS_POS: (f64, f64) = (3.3, 6.7);
-pub const BOT_DOCK: (f64, f64) = (1.4, 7.4);
-pub const SHIP_POS: (f64, f64) = (0.2, 0.2);
+// The gaps between the habitat and the six plots around it
+pub const PARTS_POS: (f64, f64) = (6.6, 7.6);
+pub const BOT_DOCK: (f64, f64) = (11.4, 7.6);
+pub const SHIP_POS: (f64, f64) = (9.0, 6.25);
 
 pub const LOW_PWR: f64 = 12.0;
 pub const LOW_H2O: f64 = 12.0;
@@ -23,8 +33,8 @@ pub const WORN: f64 = 55.0;
 
 pub const LEVELS: [f64; 3] = [55.0, 170.0, 400.0];
 
-pub const MAX_MACHINES: usize = 24;
-pub const MAX_LANDS: usize = 6;
+pub const MAX_MACHINES: usize = 48;
+pub const MAX_LANDS: usize = crate::REGIONS;
 pub const MAX_CREW: usize = 20;
 pub const MAX_DROPS: usize = 6;
 pub const MAX_EVENTS: usize = 128;
@@ -90,15 +100,17 @@ pub enum LandId {
     Crater = 3,
     Spring = 4,
     Hill = 5,
+    Plain = 6,
 }
 
-pub const ALL_LANDS: [LandId; 6] = [
+pub const ALL_LANDS: [LandId; 7] = [
     LandId::Ice,
     LandId::Meadow,
     LandId::Ridge,
     LandId::Crater,
     LandId::Spring,
     LandId::Hill,
+    LandId::Plain,
 ];
 
 impl LandId {
@@ -110,6 +122,7 @@ impl LandId {
             3 => Some(LandId::Crater),
             4 => Some(LandId::Spring),
             5 => Some(LandId::Hill),
+            6 => Some(LandId::Plain),
             _ => None,
         }
     }
@@ -122,6 +135,7 @@ impl LandId {
             "crater" => Some(LandId::Crater),
             "spring" => Some(LandId::Spring),
             "hill" => Some(LandId::Hill),
+            "plain" => Some(LandId::Plain),
             _ => None,
         }
     }
@@ -134,6 +148,7 @@ impl LandId {
             LandId::Crater => "crater",
             LandId::Spring => "spring",
             LandId::Hill => "hill",
+            LandId::Plain => "plain",
         }
     }
 
@@ -148,88 +163,80 @@ pub struct LandSpec {
     pub name: &'static str,
     pub cost: f64,
     pub shifts: u8,
-    pub needs: usize,
-    pub box_rect: [f64; 4], // [a, b, c, d]
-    pub near: (f64, f64),
-    pub far: (f64, f64),
-    pub x: f64,
-    pub z: f64,
+    /// How many of its seven cells can hold a machine
+    pub plots: usize,
 }
 
-pub const LAND_SPECS: [LandSpec; 6] = [
-    LandSpec {
-        id: LandId::Ice,
-        name: "Ice field",
-        cost: 26.0,
-        shifts: 2,
-        needs: 0,
-        box_rect: [-12.4, 3.4, -2.6, 13.2],
-        near: (-0.2, 6.0),
-        far: (-3.0, 6.0),
-        x: (-12.4 + -2.6) / 2.0,
-        z: (3.4 + 13.2) / 2.0,
-    },
-    LandSpec {
-        id: LandId::Meadow,
-        name: "Meadow",
-        cost: 28.0,
-        shifts: 2,
-        needs: 0,
-        box_rect: [4.4, 20.6, 14.2, 30.4],
-        near: (11.8, 18.2),
-        far: (11.8, 21.0),
-        x: (4.4 + 14.2) / 2.0,
-        z: (20.6 + 30.4) / 2.0,
-    },
-    LandSpec {
-        id: LandId::Ridge,
-        name: "Sunny ridge",
-        cost: 32.0,
-        shifts: 2,
-        needs: 0,
-        box_rect: [3.4, -12.4, 13.2, -2.6],
-        near: (6.2, -0.2),
-        far: (6.2, -3.0),
-        x: (3.4 + 13.2) / 2.0,
-        z: (-12.4 + -2.6) / 2.0,
-    },
-    LandSpec {
-        id: LandId::Crater,
-        name: "Crater",
-        cost: 34.0,
-        shifts: 2,
-        needs: 0,
-        box_rect: [20.6, 4.4, 30.4, 14.2],
-        near: (18.2, 11.8),
-        far: (21.0, 11.8),
-        x: (20.6 + 30.4) / 2.0,
-        z: (4.4 + 14.2) / 2.0,
-    },
-    LandSpec {
-        id: LandId::Spring,
-        name: "Hot spring",
-        cost: 40.0,
-        shifts: 3,
-        needs: 0,
-        box_rect: [20.4, 20.4, 30.2, 30.2],
-        near: (16.6, 16.6),
-        far: (21.4, 21.4),
-        x: (20.4 + 30.2) / 2.0,
-        z: (20.4 + 30.2) / 2.0,
-    },
-    LandSpec {
-        id: LandId::Hill,
-        name: "Lookout hill",
-        cost: 60.0,
-        shifts: 3,
-        needs: 3,
-        box_rect: [21.2, -10.4, 30.4, -0.6],
-        near: (17.0, 4.0),
-        far: (22.0, -1.2),
-        x: (21.2 + 30.4) / 2.0,
-        z: (-10.4 + -0.6) / 2.0,
-    },
+pub const LAND_SPECS: [LandSpec; 7] = [
+    LandSpec { id: LandId::Ice, name: "Ice field", cost: 26.0, shifts: 2, plots: 4 },
+    LandSpec { id: LandId::Meadow, name: "Meadow", cost: 28.0, shifts: 2, plots: 4 },
+    LandSpec { id: LandId::Ridge, name: "Sunny ridge", cost: 32.0, shifts: 2, plots: 4 },
+    LandSpec { id: LandId::Crater, name: "Crater", cost: 34.0, shifts: 2, plots: 4 },
+    LandSpec { id: LandId::Spring, name: "Hot spring", cost: 40.0, shifts: 3, plots: 4 },
+    LandSpec { id: LandId::Hill, name: "Lookout hill", cost: 60.0, shifts: 3, plots: 1 },
+    LandSpec { id: LandId::Plain, name: "Open ground", cost: 24.0, shifts: 1, plots: 5 },
 ];
+
+/// One thing that is true for the whole game, for better and for worse
+#[repr(u8)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum WorldKind {
+    Gentle = 0,
+    Dim = 1,
+    Dry = 2,
+    Stormy = 3,
+    Rocky = 4,
+    Cold = 5,
+}
+
+pub const ALL_WORLDS: [WorldKind; 6] = [
+    WorldKind::Gentle, WorldKind::Dim, WorldKind::Dry, WorldKind::Stormy, WorldKind::Rocky, WorldKind::Cold,
+];
+
+/// What a kind of world changes. 1 is no change.
+#[derive(Clone, Copy, Debug)]
+pub struct WorldSpec {
+    pub id: &'static str,
+    pub sun: f64,
+    pub wind: f64,
+    /// Cleaning used water loses this much more
+    pub lost: f64,
+    pub dew: f64,
+    pub dig: f64,
+    pub wear: f64,
+    pub draw: f64,
+}
+
+const SAME: WorldSpec = WorldSpec { id: "gentle", sun: 1.0, wind: 1.0, lost: 0.0, dew: 1.0, dig: 1.0, wear: 1.0, draw: 1.0 };
+
+pub const WORLD_SPECS: [WorldSpec; 6] = [
+    SAME,
+    WorldSpec { id: "dim", sun: 0.75, wind: 1.5, ..SAME },
+    WorldSpec { id: "dry", lost: 0.12, dew: 1.75, ..SAME },
+    WorldSpec { id: "stormy", wind: 1.25, ..SAME },
+    WorldSpec { id: "rocky", dig: 1.6, wear: 1.2, ..SAME },
+    WorldSpec { id: "cold", wear: 0.75, draw: 1.25, ..SAME },
+];
+
+impl WorldKind {
+    #[inline]
+    pub fn spec(self) -> &'static WorldSpec {
+        &WORLD_SPECS[self as usize]
+    }
+    pub fn as_str(self) -> &'static str {
+        self.spec().id
+    }
+    /// The eight kinds of weather that come around, shuffled every time
+    pub fn weather(self) -> [WeatherId; 8] {
+        use WeatherId::*;
+        match self {
+            Self::Stormy => [Storm, Storm, Storm, Storm, Bright, Rocks, Trader, Bug],
+            Self::Rocky => [Rocks, Rocks, Rocks, Rocks, Storm, Bright, Trader, Bug],
+            Self::Cold => [Cold, Cold, Cold, Storm, Bright, Rocks, Trader, Bug],
+            _ => [Storm, Bright, Rocks, Cold, Trader, Bug, Rocks, Storm],
+        }
+    }
+}
 
 /// Exact 36 machine types in JS `TYPES` declaration order.
 #[repr(u8)]
@@ -479,120 +486,14 @@ pub const MACH_SPECS: [MachSpec; NUM_MACH_TYPES] = [
     MachSpec { id: "beacon", name: "Beacon", kind: Kind::Home, cost: 60.0, shifts: 3, passive: true, one: true, power: 0.8, land: Some(LandId::Hill), ..DEFAULT_SPEC },
 ];
 
-/// Slot indices: 0..23 are the 23 buildable `SLOTS` in exact JS order; 23 is `HAB`.
-pub const NUM_BUILD_SLOTS: usize = 23;
-pub const HAB_SLOT: u8 = 23;
+/// The first four machines go on `World::start`, in this order
+pub const FIRST_MACHINES: [MachType; 4] = [MachType::Solar, MachType::Filter, MachType::Maker, MachType::Planter];
 
-#[derive(Clone, Copy, Debug)]
-pub struct SlotSpec {
-    pub id: u8,
-    pub name: &'static str,
-    pub x: f64,
-    pub z: f64,
-    pub rx: f64,
-    pub rz: f64,
-    pub land: Option<LandId>,
-    pub px: f64,
-    pub pz: f64,
-    pub wx: f64,
-    pub wz: f64,
-}
-
-const fn deck_slot(id: u8, name: &'static str, x: f64, z: f64, px: f64, pz: f64, wx: f64, wz: f64) -> SlotSpec {
-    SlotSpec { id, name, x, z, rx: 0.94, rz: 0.94, land: None, px, pz, wx, wz }
-}
-
-const fn land_slot(id: u8, name: &'static str, x: f64, z: f64, land: LandId) -> SlotSpec {
-    SlotSpec {
-        id,
-        name,
-        x,
-        z,
-        rx: 0.94,
-        rz: 0.94,
-        land: Some(land),
-        px: x,
-        pz: z + 1.06,
-        wx: x,
-        wz: z + 1.74,
-    }
-}
-
-pub const SLOTS: [SlotSpec; 24] = [
-    // 7 deck slots
-    deck_slot(0, "east", 14.0, 9.0, 12.94, 9.15, 12.25, 9.15),
-    deck_slot(1, "west", 3.5, 3.5, 3.5, 4.56, 3.5, 5.24),
-    deck_slot(2, "north", 9.0, 3.5, 9.0, 4.56, 9.0, 5.24),
-    deck_slot(3, "mid", 9.0, 9.5, 9.0, 10.56, 9.0, 11.24),
-    deck_slot(4, "far", 14.5, 3.5, 14.5, 4.56, 14.5, 5.24),
-    deck_slot(5, "south", 9.0, 15.0, 9.0, 13.94, 9.0, 13.26),
-    deck_slot(6, "corner", 14.5, 15.0, 13.44, 15.0, 12.76, 15.0),
-    // 16 land slots
-    land_slot(7, "ice1", -9.8, 5.8, LandId::Ice),
-    land_slot(8, "ice2", -5.0, 5.8, LandId::Ice),
-    land_slot(9, "ice3", -9.8, 10.4, LandId::Ice),
-    land_slot(10, "meadow1", 7.0, 23.2, LandId::Meadow),
-    land_slot(11, "meadow2", 11.8, 23.2, LandId::Meadow),
-    land_slot(12, "meadow3", 7.0, 27.8, LandId::Meadow),
-    land_slot(13, "ridge1", 5.8, -9.8, LandId::Ridge),
-    land_slot(14, "ridge2", 10.6, -9.8, LandId::Ridge),
-    land_slot(15, "ridge3", 5.8, -5.2, LandId::Ridge),
-    land_slot(16, "crater1", 23.2, 6.8, LandId::Crater),
-    land_slot(17, "crater2", 27.8, 6.8, LandId::Crater),
-    land_slot(18, "crater3", 23.2, 11.4, LandId::Crater),
-    land_slot(19, "spring1", 27.4, 22.8, LandId::Spring),
-    land_slot(20, "spring2", 22.9, 25.4, LandId::Spring),
-    land_slot(21, "spring3", 23.1, 28.2, LandId::Spring),
-    land_slot(22, "hill1", 25.6, -4.8, LandId::Hill),
-    // HAB
-    SlotSpec {
-        id: 23,
-        name: "hab",
-        x: 3.5,
-        z: 9.0,
-        rx: 1.42,
-        rz: 0.92,
-        land: None,
-        px: 3.5,
-        pz: 10.02,
-        wx: 3.5,
-        wz: 11.4,
-    },
-];
-
-pub fn slot_from_str(s: &str) -> Option<u8> {
-    for sl in &SLOTS {
-        if sl.name == s {
-            return Some(sl.id);
-        }
-    }
-    None
-}
-
-pub const INTRO: [(MachType, u8); 5] = [
-    (MachType::Hab, HAB_SLOT),
-    (MachType::Solar, 0),   // east
-    (MachType::Filter, 1),  // west
-    (MachType::Maker, 2),   // north
-    (MachType::Planter, 3), // mid
-];
-
+/// Where the crew stand when they rest: around the habitat
 pub const HOMES: [(f64, f64); 15] = [
-    (1.8, 11.5),
-    (3.5, 11.5),
-    (5.2, 11.5),
-    (1.8, 12.9),
-    (3.5, 12.9),
-    (5.2, 12.9),
-    (2.4, 14.2),
-    (4.1, 14.2),
-    (5.8, 14.2),
-    (6.7, 11.7),
-    (6.8, 13.1),
-    (4.9, 15.4),
-    (6.6, 15.4),
-    (6.9, 16.6),
-    (8.1, 17.2),
+    (7.3, 11.0), (9.0, 11.1), (10.7, 11.0), (8.15, 12.1), (9.85, 12.1),
+    (9.0, 13.1), (6.4, 10.0), (11.6, 10.0), (6.4, 8.8), (11.6, 8.8),
+    (9.0, 14.2), (8.1, 14.6), (9.9, 14.6), (9.0, 15.4), (7.9, 15.8),
 ];
 
 #[repr(u8)]
@@ -888,50 +789,43 @@ impl WeatherId {
     }
 }
 
-pub const WEATHER_BAG: [WeatherId; 8] = [
-    WeatherId::Storm,
-    WeatherId::Bright,
-    WeatherId::Rocks,
-    WeatherId::Cold,
-    WeatherId::Trader,
-    WeatherId::Bug,
-    WeatherId::Rocks,
-    WeatherId::Storm,
-];
-
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GoalId {
     Save = 0,
     Build = 1,
-    Land1 = 2,
-    Lab = 3,
-    Swap = 4,
-    Four = 5,
-    Idea1 = 6,
-    Learn = 7,
-    Special = 8,
-    Mood = 9,
-    Day10 = 10,
-    Land3 = 11,
-    Ore = 12,
-    Storm = 13,
-    Six = 14,
-    Twelve = 15,
-    Idea6 = 16,
-    Hill = 17,
-    Day20 = 18,
-    Beacon = 19,
-    Expert = 20,
-    Nine = 21,
-    Win = 22,
-    Land6 = 23,
-    Day40 = 24,
+    Near = 2,
+    Look = 3,
+    Land1 = 4,
+    Lab = 5,
+    Swap = 6,
+    Four = 7,
+    Idea1 = 8,
+    Learn = 9,
+    Special = 10,
+    Mood = 11,
+    Day10 = 12,
+    Land3 = 13,
+    Ore = 14,
+    Storm = 15,
+    Six = 16,
+    Twelve = 17,
+    Idea6 = 18,
+    Hill = 19,
+    Day20 = 20,
+    Beacon = 21,
+    Expert = 22,
+    Nine = 23,
+    Win = 24,
+    Land6 = 25,
+    Day40 = 26,
 }
 
-pub const GOALS: [(GoalId, f64); 25] = [
+pub const GOALS: [(GoalId, f64); 27] = [
     (GoalId::Save, 4.0),
     (GoalId::Build, 6.0),
+    (GoalId::Near, 6.0),
+    (GoalId::Look, 4.0),
     (GoalId::Land1, 10.0),
     (GoalId::Lab, 8.0),
     (GoalId::Swap, 8.0),

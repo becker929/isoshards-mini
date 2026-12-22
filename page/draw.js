@@ -77,91 +77,96 @@ function drawWeather(nowSec) {
   }
 }
 
-// Deck with cut corners, so the whole island fits on a phone
-const E0 = -0.6, E1 = GRID_SIZE - 0.4;
-const DECK = [[E0 + 3.6, E0], [E1 - 6.2, E0], [E1, E0 + 6.2], [E1, E1 - 3.6], [E1 - 3.6, E1], [E0 + 6.2, E1], [E0, E1 - 6.2], [E0, E0 + 3.6]];
-const TICKS = [[6, 5.6], [11.6, 6.2], [6.2, 14.2], [11.7, 12.4], [16.4, 11.6], [6, 1.4], [12, 16.6], [1.2, 5.4]];
+const LAND_HUE = { ice: '#8cc4ec', ridge: '#f5c022', meadow: '#7dc06a', crater: '#b08a6a', spring: '#f0a0a8', hill: '#b9b3c9', plain: '#cfc6a8' };
+// What stands on the cells where nothing can be built. It says what the land is good for.
+function landArt(land, x, z, seed, nowSec) {
+  const k = 0.95 + nz(seed) * 0.15;
+  if (land === 'ice') {
+    for (const [ox, oz, r, h] of [[-0.6, -0.5, 0.52, 1.3], [0.6, -0.1, 0.6, 0.85], [-0.2, 0.8, 0.42, 0.6]]) prism([[x + ox - r, z + oz], [x + ox, z + oz - r], [x + ox + r, z + oz], [x + ox, z + oz + r]], 0, h * k, HUE.ice, seed + ox * 9, 1, 1.9);
+  } else if (land === 'ridge') {
+    for (const [ox, oz, r, h] of [[-0.6, -0.5, 1, 0.6], [0.5, 0.4, 0.8, 1.1]]) prism([[x + ox - r, z + oz + r * 0.4], [x + ox - r * 0.5, z + oz - r], [x + ox + r, z + oz - r * 0.5], [x + ox + r * 0.6, z + oz + r]], 0, h * k, LAND_HUE.ridge, seed + ox * 9, 1, 1.9);
+  } else if (land === 'meadow') {
+    plants(x, z, 0, 0.6 * k, [[-1.2, -0.7], [0.2, -1.1], [1.1, 0], [-0.7, 0.7], [0.4, 1.1]], false, nowSec);
+  } else if (land === 'crater') {
+    const c = P(x, 0, z), r = 1.45 * k;
+    ctx.beginPath(); ctx.ellipse(c[0], c[1], M.tileW * r, M.tileH * r, 0, 0, Math.PI * 2); ctx.fillStyle = paint('#8a6a50', 0.7); ctx.fill();
+    pen(2.2); oval(c[0], c[1], M.tileW * r, M.tileH * r, seed); oval(c[0], c[1] + 3, M.tileW * r * 0.6, M.tileH * r * 0.5, seed + 9); ctx.stroke();
+  } else if (land === 'spring') {
+    const c = P(x, 0, z), r = 1.35 * k;
+    ctx.beginPath(); ctx.ellipse(c[0], c[1], M.tileW * r, M.tileH * r * 0.85, 0, 0, Math.PI * 2); ctx.fillStyle = paper; ctx.fill(); ctx.fillStyle = paint('#6fc3d6', 0.8); ctx.fill();
+    pen(2.2); oval(c[0], c[1], M.tileW * r, M.tileH * r * 0.85, seed); ctx.stroke();
+    puffs(x, 0.15, z, nowSec * 0.6, 3, 6 * M.ink);
+  } else if (land === 'hill') {
+    prism([[x - 1.5, z + 0.7], [x - 0.8, z - 1.3], [x + 1.2, z - 1.1], [x + 1.4, z + 1.2]], 0, (0.8 + nz(seed) * 0.35) * k, LAND_HUE.hill, seed, 1, 1.9);
+  } else {
+    for (const [ox, oz, r] of [[-0.7, 0.2, 0.42], [0.5, -0.4, 0.3], [0.3, 0.8, 0.22]]) box(x + ox, z + oz, r, r * 0.8, 0, r * k, '#b6ad93', seed + ox * 9, 1, 1.7);
+  }
+}
+const flat = (pts) => pts.map((p) => P(p[0], 0, p[1]));
+function dashed(pts, seed, gap = 26) {
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / gap));
+    for (let j = 0; j < n; j++) { const t = (j + 0.2) / n, u = (j + 0.75) / n; seg([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], seed + i * 5 + j); }
+  }
+}
+const LAND_THICK = 0.62;
+// All of the land, there from the start. Yours has a grid. The rest is a sketch, or unknown.
+function drawGround(nowSec, em) {
+  const drop = LAND_THICK * M.cubeH, coast = COAST.map(([a, b]) => [P(a[0], 0, a[1]), P(b[0], 0, b[1]), faceTurn(b[1] - a[1], a[0] - b[0])]);
+  const cliffs = coast.filter((c) => c[2][0] + c[2][1] > 0.001);
+  for (const [a, b, t] of cliffs) fillShape([a, b, [b[0], b[1] + drop], [a[0], a[1] + drop]], HUE.grey, t[0] - t[1] < 0 ? 1 : 0.7, 300);
+  pen(2.4);
+  cliffs.forEach(([a, b], i) => { seg([a[0], a[1] + drop], [b[0], b[1] + drop], 320 + i); seg(a, [a[0], a[1] + drop], 360 + i); });
+  ctx.stroke();
+  ctx.beginPath();
+  for (const loop of SHORE) { flat(loop).forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); }
+  ctx.fillStyle = paper; ctx.fill('evenodd');
 
-function drawDeck(em) {
-  prism(DECK, -0.62, 0, HUE.grey, 300, 1, 2.6, 0);
+  for (const r of REGIONS) {
+    const own = ownLand(r.id), open = regionOpen(r), poly = flat(r.poly), done = open ? 1 : own ? workDone(own) : 0;
+    if (r.n && seen(r)) wash(poly, LAND_HUE[r.land], open ? 0.36 : 0.14 + done * 0.2, 1210);
+    else if (r.n) wash(poly, '#a5a3ae', 0.3, 1230);
+    if (done) {
+      // The builder draws the grid line by line
+      pen(1.7, 'rgba(43, 42, 51, 0.26)');
+      const n = r.inner.length * done;
+      r.inner.forEach((s, i) => { if (i < n) { const a = P(s.a[0], 0, s.a[1]), b = P(s.b[0], 0, s.b[1]), k = Math.min(1, n - i); seg(a, [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], 1240 + i); } });
+      ctx.stroke();
+    }
+  }
+  // Edges: solid around what is yours, dotted around what you could have
+  for (const r of REGIONS) {
+    const poly = flat(r.poly);
+    if (regionOpen(r)) { pen(2, 'rgba(43, 42, 51, 0.6)'); for (let i = 0; i < poly.length; i++) seg(poly[i], poly[(i + 1) % poly.length], 1260 + i); ctx.stroke(); continue; }
+    if (!state.introDone) continue;
+    const look = canLook(r), pay = canOpen(r) && state.parts >= landCost(r);
+    if (!look && !canOpen(r)) continue;
+    ctx.globalAlpha = look || pay ? 0.9 : 0.4;
+    pen(look || pay ? 2.6 : 1.8, pay ? HUE.star : INK);
+    dashed(poly, 1280, look ? 13 : 26);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  pen(2.6);
+  coast.forEach(([a, b], i) => seg(a, b, 1300 + i));
+  ctx.stroke();
+  // Nobody knows what is here: clouds
+  pen(1.8, 'rgba(43, 42, 51, 0.32)');
+  for (const r of REGIONS) {
+    if (seen(r)) continue;
+    r.cells.forEach((c, i) => {
+      if (i % 2) return;
+      const k = M.tileW / 24, [x, y] = P(c.x + Math.sin(nowSec * 0.3 + i + r.n) * 0.25, 0, c.z);
+      oval(x - 11 * k, y, 8 * k, 6 * k, 1400 + i, Math.PI * 0.6, Math.PI * 1.65); oval(x, y - 4 * k, 10 * k, 8 * k, 1410 + i, Math.PI * 1.08, Math.PI * 1.95); oval(x + 12 * k, y, 8 * k, 6 * k, 1420 + i, Math.PI * 1.35, Math.PI * 2.4);
+      seg([x - 14 * k, y + 5 * k], [x + 15 * k, y + 5 * k], 1430 + i);
+    });
+  }
+  ctx.stroke();
   if (em > 0.02) {
     ctx.globalAlpha = em * 0.4;
-    wash(DECK.map((p) => P(p[0], 0, p[1])), '#7b83b8', 0.5, 311);
+    for (const loop of SHORE) wash(flat(loop), '#7b83b8', 0.5, 311);
     ctx.globalAlpha = 1;
   }
-  pen(1.6, 'rgba(43, 42, 51, 0.22)');
-  for (let i = 0; i < TICKS.length; i++) {
-    const [x, z] = TICKS[i];
-    seg(P(x - 0.2, 0, z), P(x + 0.2, 0, z), 330 + i);
-    seg(P(x, 0, z - 0.2), P(x, 0, z + 0.2), 340 + i);
-  }
-  ctx.stroke();
-}
-
-const LAND_HUE = { ice: '#8cc4ec', ridge: '#f5c022', meadow: '#7dc06a', crater: '#b08a6a', spring: '#f0a0a8', hill: '#b9b3c9' };
-// The little drawing that says what a land is good for
-function landArt(l, nowSec) {
-  const [x, z] = l.art;
-  if (l.id === 'ice') {
-    for (const [ox, oz, r, h] of [[-0.6, -0.5, 0.42, 1.1], [0.5, -0.1, 0.5, 0.75], [-0.2, 0.7, 0.34, 0.5]]) prism([[x + ox - r, z + oz], [x + ox, z + oz - r], [x + ox + r, z + oz], [x + ox, z + oz + r]], 0, h, HUE.ice, 1010 + ox * 9, 1, 1.9);
-  } else if (l.id === 'ridge') {
-    for (const [ox, oz, r, h] of [[-0.5, -0.5, 0.8, 0.5], [0.4, 0.3, 0.65, 0.9]]) prism([[x + ox - r, z + oz + r * 0.4], [x + ox - r * 0.5, z + oz - r], [x + ox + r, z + oz - r * 0.5], [x + ox + r * 0.6, z + oz + r]], 0, h, LAND_HUE.ridge, 1020 + ox * 9, 1, 1.9);
-  } else if (l.id === 'meadow') {
-    plants(x, z, 0, 0.55, [[-1, -0.6], [0.2, -0.9], [0.9, 0], [-0.6, 0.6], [0.4, 0.9]], false, nowSec);
-  } else if (l.id === 'crater') {
-    const c = P(x, 0, z);
-    ctx.beginPath(); ctx.ellipse(c[0], c[1], M.tileW * 1.25, M.tileH * 1.25, 0, 0, Math.PI * 2); ctx.fillStyle = paint('#8a6a50', 0.7); ctx.fill();
-    pen(2.2); oval(c[0], c[1], M.tileW * 1.25, M.tileH * 1.25, 1030); oval(c[0], c[1] + 3, M.tileW * 0.72, M.tileH * 0.62, 1040); ctx.stroke();
-    for (const [ox, oz] of [[-1.6, 0.4], [1.2, -1.2], [0.5, 1.6]]) box(x + ox * 0.9, z + oz * 0.9, 0.2, 0.2, 0, 0.26, '#8a6a50', 1050 + ox * 5, 1, 1.6);
-  } else if (l.id === 'spring') {
-    const c = P(x, 0, z);
-    ctx.beginPath(); ctx.ellipse(c[0], c[1], M.tileW * 1.2, M.tileH * 1.0, 0, 0, Math.PI * 2); ctx.fillStyle = paper; ctx.fill(); ctx.fillStyle = paint('#6fc3d6', 0.8); ctx.fill();
-    pen(2.2); oval(c[0], c[1], M.tileW * 1.2, M.tileH * 1.0, 1060); ctx.stroke();
-    puffs(x, 0.15, z, nowSec * 0.6, 3, 6);
-  } else {
-    prism([[x - 1.1, z + 0.5], [x - 0.6, z - 0.9], [x + 0.9, z - 0.8], [x + 1, z + 0.9]], 0, 0.9, LAND_HUE.hill, 1070, 1, 1.9);
-  }
-}
-function drawBridge(l, k) {
-  const [ax, az] = l.near, [bx, bz] = l.far, len = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / len * 0.46, nzz = (bx - ax) / len * 0.46;
-  const at = (t, o) => P(ax + (bx - ax) * t + nx * o, 0, az + (bz - az) * t + nzz * o);
-  fillShape([at(0, -1), at(k, -1), at(k, 1), at(0, 1)], HUE.grey, 0.5, 1080);
-  pen(2);
-  seg(at(0, -1), at(k, -1), 1081); seg(at(0, 1), at(k, 1), 1082);
-  ctx.stroke();
-  pen(1.4);
-  const n = Math.round(len * 1.7);
-  for (let i = 1; i < n * k; i++) seg(at(i / n, -1), at(i / n, 1), 1083 + i);
-  ctx.stroke();
-}
-function drawLand(l, nowSec) {
-  const own = ownLand(l.id);
-  if (!own) {
-    // A pencil sketch of what could be there
-    if (landsOpen() < (l.needs || 0)) return;
-    const c = l.poly.map((p) => P(p[0], 0, p[1])), ready = state.parts >= landCost(l) && landsOpen() >= (l.needs || 0);
-    ctx.globalAlpha = ready ? 0.85 : 0.3;
-    pen(ready ? 2.4 : 1.7, ready ? HUE.star : INK);
-    for (let i = 0; i < c.length; i++) {
-      const a = c[i], b = c[(i + 1) % c.length], w = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(w / 26));
-      for (let j = 0; j < n; j++) { const t = (j + 0.22) / n, u = (j + 0.78) / n; seg([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], 1100 + i * 9 + j); }
-    }
-    ctx.stroke();
-    ctx.globalAlpha = 0.45;
-    landArt(l, 0);
-    ctx.globalAlpha = 1;
-    return;
-  }
-  const k = own.buildLeft ? own.buildAnim : 1, up = own.bump > 0 ? Math.sin(own.bump * Math.PI) * 0.12 : 0;
-  const grow = own.buildLeft ? l.poly.map(([x, z]) => [l.far[0] + (x - l.far[0]) * k, l.far[1] + (z - l.far[1]) * k]) : l.poly;
-  prism(grow, -0.62 + up, up, HUE.grey, 1200 + l.box[0], 1, 2.6, 0);
-  wash(grow.map((p) => P(p[0], up, p[1])), LAND_HUE[l.id], 0.34, 1210);
-  const em = state.eclipseMix;
-  if (em > 0.02) { ctx.globalAlpha = em * 0.4; wash(grow.map((p) => P(p[0], up, p[1])), '#7b83b8', 0.5, 311); ctx.globalAlpha = 1; }
-  drawBridge(l, Math.min(1, k * 1.4));
-  if (!own.buildLeft) return;
-  const p = P(l.x, 0.6, l.z);
-  progressRing(p[0], p[1], HUE.star, workDone(own));
 }
 // A ring that closes as the builder works
 function progressRing(x, y, color, done) {
@@ -174,56 +179,60 @@ function progressRing(x, y, color, done) {
 }
 
 function drawWire(a, b, live, speed, color, nowSec, seed) {
-  const p0 = P(a.x, 0.02, a.z), p2 = P(b.x, 0.02, b.z);
-  const bent = Math.abs(a.x - b.x) > 0.25 && Math.abs(a.z - b.z) > 0.25;
-  const p1 = bent ? P(b.x, 0.02, a.z) : [(p0[0] + p2[0]) / 2, (p0[1] + p2[1]) / 2];
-  ctx.globalAlpha = live ? 0.5 : 0.35;
-  pen(3.4, live ? color : HUE.grey);
-  seg(p0, p1, seed); seg(p1, p2, seed + 1);
+  const p = P(a.x, 0.02, a.z), q = P(b.x, 0.02, b.z);
+  ctx.globalAlpha = live ? 0.45 : 0.3;
+  pen(3, live ? color : HUE.grey);
+  seg(p, q, seed);
   ctx.stroke();
   ctx.globalAlpha = 1;
   if (!live) return;
-  const l1 = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), l2 = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
-  for (let d = 0; d < 2; d++) {
-    let t = ((nowSec * speed * 0.6 + d * 0.5) % 1) * (l1 + l2);
-    const [f, g, l] = t < l1 ? [p0, p1, l1] : [p1, p2, l2];
-    if (t >= l1) t -= l1;
-    dot(f[0] + (g[0] - f[0]) * t / l, f[1] + (g[1] - f[1]) * t / l, 3.6 * M.ink, color);
-  }
+  const t = (nowSec * speed * 0.6 + nz(seed) * 0.5 + 0.5) % 1;
+  dot(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, 3.4 * M.ink, color);
 }
 
+// Machines feed the middle of their cluster, and clusters feed each other all the way home
 function drawWires(nowSec) {
-  const hab = getMachine('hab');
-  if (!hab) return;
+  if (!getMachine('hab')) return;
+  const busy = new Map();
   state.machines.forEach((m, i) => {
-    if (m === hab || m.buildLeft || m.buildAnim < 0.75) return;
-    const l = m.land && landOf(m.land), end = l ? { x: l.far[0], z: l.far[1] } : hab;
-    drawWire(m, end, m.running || typeOf(m).passive, 0.25 + 0.3 * m.condition / 100, HUE[m.kind], nowSec, 400 + i * 4);
+    if (m.kind === 'hab' || m.buildLeft || m.buildAnim < 0.75) return;
+    const r = regionOf(m.region), live = m.running || typeOf(m).passive;
+    if (live || !busy.has(r.n)) busy.set(r.n, m);
+    if (Math.hypot(m.x - r.x, m.z - r.z) > 1) drawWire(m, r, live, 0.25 + 0.3 * m.condition / 100, HUE[m.kind], nowSec, 400 + i * 4);
   });
-  // One shared line from each bridge
-  for (const o of state.lands) {
-    const l = landOf(o.id), m = state.machines.find((n) => n.land === l.id && !n.buildLeft);
-    if (m) drawWire({ x: l.near[0], z: l.near[1] }, hab, m.running || typeOf(m).passive, 0.4, HUE[m.kind], nowSec, 470 + l.x);
+  const next = new Map(), todo = [0];
+  while (todo.length) { const a = todo.shift(); for (const b of REGIONS[a].near) if (b && !next.has(b) && regionOpen(REGIONS[b])) { next.set(b, a); todo.push(b); } }
+  const lines = new Map();
+  for (const [n, m] of busy) for (let r = n; next.has(r); r = next.get(r)) if (!lines.has(r)) lines.set(r, m);
+  for (const [n, m] of lines) drawWire(REGIONS[n], REGIONS[next.get(n)], m.running || typeOf(m).passive, 0.4, HUE[m.kind], nowSec, 470 + n);
+}
+
+// What neighbors do for each other. Shown while you choose a plot, or tap a machine.
+function drawLinks(slotId, type, nowSec) {
+  const here = CELLS.find((s) => s.id === slotId);
+  for (const l of linksAt(slotId, type)) {
+    const there = CELLS.find((s) => s.id === l.other), good = l.gain + l.mood > 0, color = good ? HUE.bio : HUE.bad;
+    const [a, b] = l.out ? [here, there] : [there, here], side = l.out ? 0.28 : -0.28;
+    const p = P(a.x, 0.1, a.z + side), q = P(b.x, 0.1, b.z + side), at = (t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+    pen(9, paper); seg(at(0.24), at(0.76), 1500); ctx.stroke();
+    pen(5, color); seg(at(0.24), at(0.76), 1500 + boil); ctx.stroke();
+    const tip = at(0.8), back = at(0.66), dx = tip[0] - back[0], dy = tip[1] - back[1];
+    pen(5, color); seg([back[0] - dy * 0.6, back[1] + dx * 0.6], tip, 1504); seg([back[0] + dy * 0.6, back[1] - dx * 0.6], tip, 1505); ctx.stroke();
+    // The number stands on the machine that changes
+    const m = getMachine(b.id), what = l.gain || l.mood, top = P(b.x, MACHINE_TOP[m ? m.type : type], b.z);
+    addLabel(1, `${what > 0 ? '+' : '−'}${Math.abs(Math.round(l.gain ? l.gain * 100 : l.mood))}% ${l.gain ? '' : 'mood'}`.trim(), top[0], top[1] - 14, good ? TEXT_HUE.bio : TEXT_HUE.bad, 1);
   }
 }
 
-function drawPad(pad, nowSec) {
-  if (!state.introDone || getMachine(pad.id) || (pad.land && !landOpen(pad.land))) return;
-  const ready = state.parts >= 10;
-  const color = ready ? HUE.star : INK;
-  const k = ready ? 1 + Math.sin(nowSec * 4) * 0.03 : 1;
-  const c = rect(pad.x, pad.z, pad.rx * k, pad.rz * k).map((p) => P(p[0], 0, p[1]));
-  if (ready) wash(c, color, 0.3, 500);
-  ctx.globalAlpha = ready ? 1 : 0.28;
-  pen(ready ? 2.8 : 1.8, color);
-  for (let i = 0; i < 4; i++) {
-    const a = c[i], b = c[(i + 1) & 3];
-    const at = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-    seg(a, at(0.24), 510 + i); seg(at(0.38), at(0.62), 520 + i); seg(at(0.76), b, 530 + i);
-  }
-  const r = Math.min(pad.rx, pad.rz) * 0.42;
-  seg(P(pad.x - r, 0, pad.z), P(pad.x + r, 0, pad.z), 541);
-  seg(P(pad.x, 0, pad.z - r), P(pad.x, 0, pad.z + r), 542);
+function drawPad(pad) {
+  if (getMachine(pad.id)) return;
+  const ready = state.parts >= 10, picked = sheet && sheet.kind === 'pad' && sheet.id === pad.id;
+  if (picked) wash(flat(pad.hex), HUE.star, 0.5, 500);
+  ctx.globalAlpha = ready || picked ? 1 : 0.3;
+  pen(ready ? 3.4 : 2, ready ? HUE.star : INK);
+  const [x, y] = P(pad.x, 0, pad.z), k = M.tileW * 0.36;
+  seg([x - k, y], [x + k, y], 541);
+  seg([x, y - k * 0.7], [x, y + k * 0.7], 542);
   ctx.stroke();
   ctx.globalAlpha = 1;
 }
@@ -566,7 +575,7 @@ const DRAW = {
     const n = m.thumb ? BEACON_STAGES : m.stage;
     for (let i = 0; i < n; i++) tank(x, z, 0.85 - i * 0.16, i * 0.48 * h + u, (i + 1) * 0.48 * h + u, i % 2 ? null : HUE.home, seed + i * 3, 1);
     const t = P(x, n * 0.48 * h + u, z);
-    if (n >= BEACON_STAGES) { dot(t[0], t[1] - 9, 8, HUE.star); pen(2); oval(t[0], t[1] - 9, 8, 8, 4); ctx.stroke(); if (!m.buildLeft) burst(t[0], t[1] - 8, M.tileW * 0.75, HUE.star, now * 0.4); }
+    if (n >= BEACON_STAGES) { dot(t[0], t[1] - 9, 8, m.thumb || lighting() && !state.lightLow || state.won ? HUE.star : paper); pen(2); oval(t[0], t[1] - 9, 8, 8, 4); ctx.stroke(); if (m.thumb || state.won || lighting() && !state.lightLow) burst(t[0], t[1] - 8, M.tileW * (state.won ? 1.1 : 0.75), HUE.star, now * 0.4); if (!m.thumb && lighting()) progressRing(t[0], t[1] - 9 - M.tileW * 1.6, HUE.star, state.light / LIGHT_SEC); }
     else { pen(2.4); for (const o of [-9, 0, 9]) seg([t[0] + o, t[1] + 3], [t[0] + o, t[1] - 9], o); ctx.stroke(); }
   },
 };
@@ -724,10 +733,10 @@ function drawCrew(c, nowSec, idx) {
     return;
   }
 
-  if (c.targetId && c.state === 'walking') {
-    const t = getMachine(c.targetId);
-    if (t && t.kind !== 'hab') {
-      const a = P(t.panel.wx, 0, t.panel.wz), l = Math.hypot(a[0] - px, a[1] - py);
+  if ((c.targetId || c.look) && c.state === 'walking') {
+    const t = getMachine(c.targetId), r = c.look && regionOf(c.look);
+    if (r || (t && t.kind !== 'hab')) {
+      const a = r ? P(r.x, 0, r.z) : P(t.panel.wx, 0, t.panel.wz), l = Math.hypot(a[0] - px, a[1] - py);
       ctx.globalAlpha = 0.6;
       for (let d = 14; d < l; d += 10) dot(px + (a[0] - px) * d / l, py + (a[1] - py) * d / l, 1.8, color);
       ctx.globalAlpha = 1;
@@ -798,7 +807,7 @@ function drawCrew(c, nowSec, idx) {
     ctx.quadraticCurveTo(dx - 6 * s, dy + 3 * s, dx, dy - 6 * s);
     ctx.fillStyle = HUE.h2o; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
   }
-  if (c.state === 'service' && c.taskDur > 0) {
+  if ((c.state === 'service' || c.state === 'look') && c.taskDur > 0) {
     pen(3.4, color);
     oval(px, hy, hr + 5, hr + 5, 850, -Math.PI / 2, -Math.PI / 2 + Math.min(1, c.taskTime / c.taskDur) * Math.PI * 2 + 0.01);
     ctx.stroke();
@@ -901,38 +910,55 @@ function drawLabels() {
   lctx.globalAlpha = 1;
 }
 
-function renderScene(nowSec) {
-  const turn = camTargetYaw - camYaw;
-  if (turn) holdGround(vw * 0.5, vh * 0.5, () => { camYaw = Math.abs(turn) > 0.001 ? camYaw + turn * 0.14 : camTargetYaw; });
-  stepCamera();
-  camLift += (camLiftTarget - camLift) * 0.14;
-  boil = Math.floor(nowSec * 3) % 7;
+// Trouble outside the picture: a mark at the edge, on the side where it is. Tap it to go there.
+function farTrouble() {
+  const out = [], x1 = vw - 24, y0 = 116, y1 = vh - 84;
+  for (const m of state.machines) {
+    if (!needsCrew(m) || m.buildLeft || !(m.telegraph > 0 || m.condition < 25)) continue;
+    const [px, py] = P(m.x, 0.5, m.z);
+    if (px > -10 && px < vw + 10 && py > 84 && py < vh + 10) continue;
+    const x = Math.max(24, Math.min(x1, px)), y = Math.max(y0, Math.min(y1, py)), near = out.find((o) => Math.hypot(o.x - x, o.y - y) < 44);
+    if (!near) out.push({ x, y, m, a: Math.atan2(py - y, px - x) });
+    else if (m.telegraph > 0 && !(near.m.telegraph > 0)) near.m = m;
+  }
+  return out;
+}
+function drawFarTrouble() {
+  for (const { x, y, m, a } of farTrouble()) {
+    const c = m.telegraph > 0 ? HUE.pwr : HUE.bad, tip = (r, d) => [x + Math.cos(a + d) * r, y + Math.sin(a + d) * r];
+    fillShape([tip(25, 0), tip(16, 0.55), tip(16, -0.55)], c, 1, 3);
+    dot(x, y, 16, paper);
+    pen(2.4); oval(x, y, 16, 16, 760 + boil); ctx.stroke();
+    bang(x, y + 6, c, false);
+  }
+}
 
-  const em = state.eclipseMix;
-  paper = em < 0.01 ? '#fffdf6' : mixHex('#fffdf6', '#dcdfec', em);
-  updateMetrics();
-  anchorPaints();
-  LABELS.length = 0;
-
+// The whole picture without words. The postcard uses it too.
+function drawField(nowSec, em, card = false) {
   drawSky(nowSec, em);
-  const back = LANDS.slice().sort((a, b) => depthOf(a.x, a.z) - depthOf(b.x, b.z));
-  for (const l of back) if (depthOf(l.x, l.z) <= 0) drawLand(l, nowSec);
-  drawDeck(em);
-  for (const l of back) if (depthOf(l.x, l.z) > 0) drawLand(l, nowSec);
-  for (const s of SLOTS) drawPad(s, nowSec);
+  drawGround(nowSec, em);
+  if (state.introDone && !card) for (const s of plots()) drawPad(s);
   drawWires(nowSec);
 
   RENDER_ITEMS.length = 0;
-  state.machines.forEach((m) => RENDER_ITEMS.push({ d: depthOf(m.x, m.z), draw: () => drawMachine(m, nowSec) }));
-  state.crew.forEach((c, i) => RENDER_ITEMS.push({ d: depthOf(c.x, c.z), draw: () => drawCrew(c, nowSec, i) }));
-  if (state.parts > 0) RENDER_ITEMS.push({ d: depthOf(PARTS_POS.x, PARTS_POS.z), draw: drawParts });
-  if (state.ship) RENDER_ITEMS.push({ d: depthOf(SHIP_POS.x, SHIP_POS.z), draw: () => drawShip(nowSec) });
+  const item = (x, z, draw) => RENDER_ITEMS.push({ d: depthOf(x, z), draw });
+  state.machines.forEach((m) => item(m.x, m.z, () => drawMachine(m, nowSec)));
+  state.crew.forEach((c, i) => item(c.x, c.z, () => drawCrew(c, nowSec, i)));
+  if (state.parts > 0) item(PARTS_POS.x, PARTS_POS.z, drawParts);
+  if (state.ship) item(SHIP_POS.x, SHIP_POS.z, () => drawShip(nowSec));
   for (const b of builders()) RENDER_ITEMS.push({ d: depthOf(b.x, b.z) + 0.35, draw: () => drawBot(b, nowSec) });
-  for (const o of state.lands) { const l = landOf(o.id); if (!o.buildLeft) RENDER_ITEMS.push({ d: depthOf(l.art[0], l.art[1]), draw: () => landArt(l, nowSec) }); }
-  for (const d of state.drops) RENDER_ITEMS.push({ d: depthOf(d.x, d.z), draw: () => drawDrop(d, nowSec) });
-  if (state.cat) RENDER_ITEMS.push({ d: depthOf(state.cat.x, state.cat.z), draw: () => drawCat(state.cat, nowSec) });
+  for (const r of REGIONS) if (r.n && seen(r)) for (const c of r.wild) item(c.x, c.z, () => { ctx.globalAlpha = regionOpen(r) ? 1 : 0.45; landArt(r.land, c.x, c.z, 1000 + c.x * 7 + c.z * 3 | 0, nowSec); ctx.globalAlpha = 1; });
+  for (const o of state.lands) if (o.buildLeft) item(o.x, o.z, () => { const p = P(o.x, 0.6, o.z); progressRing(p[0], p[1], HUE.star, workDone(o)); });
+  for (const d of state.drops) item(d.x, d.z, () => drawDrop(d, nowSec));
+  if (state.cat) item(state.cat.x, state.cat.z, () => drawCat(state.cat, nowSec));
+  const ghost = sheet && sheet.kind === 'pad' && sheet.pick && slotOf(sheet.id);
+  if (ghost) item(ghost.x, ghost.z, () => { ctx.globalAlpha = 0.55; drawMachine({ thumb: true, type: sheet.pick, kind: TYPES[sheet.pick].kind, x: ghost.x, z: ghost.z, rx: 0.94, rz: 0.94, condition: 100, crop: 60, stage: 1, buildAnim: 1, bump: 0, shake: 0, telegraph: 0, running: false }, nowSec); ctx.globalAlpha = 1; });
   RENDER_ITEMS.sort((a, b) => a.d - b.d);
   for (const r of RENDER_ITEMS) r.draw();
+  if (ghost) drawLinks(sheet.id, sheet.pick, nowSec);
+  const asked = sheet && sheet.kind === 'mach' ? sheet : ui.pops.map((p) => p.e).find((e) => e.kind === 'mach');
+  const m = asked && getMachine(asked.id);
+  if (m && !m.buildLeft) drawLinks(m.id, m.type, nowSec);
 
   drawWeather(nowSec);
   for (const pg of fx.pings) {
@@ -949,16 +975,69 @@ function renderScene(nowSec) {
     ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0] - sp.vx * 3, p[1] + sp.vy * 2.4);
     ctx.stroke();
   }
+}
+
+function renderScene(nowSec) {
+  const turn = camTargetYaw - camYaw;
+  if (turn) holdGround(vw * 0.5, vh * 0.5, () => { camYaw = Math.abs(turn) > 0.001 ? camYaw + turn * 0.14 : camTargetYaw; });
+  stepCamera();
+  camLift += (camLiftTarget - camLift) * 0.14;
+  boil = Math.floor(nowSec * 3) % 7;
+
+  const em = state.eclipseMix;
+  paper = em < 0.01 ? '#fffdf6' : mixHex('#fffdf6', '#dcdfec', em);
+  updateMetrics();
+  anchorPaints();
+  LABELS.length = 0;
+
+  drawField(nowSec, em);
+  if (!sheet) drawFarTrouble();
 
   for (const m of state.machines) {
-    if (m.telegraph > 0) { const a = anchorOf({ kind: 'mach', id: m.id }); addLabel(0, 'Surge!', a[0], a[1] - 16, TEXT_HUE.pwr, 1); }
+    if (m.telegraph > 0) { const a = anchorOf({ kind: 'mach', id: m.id }); if (a[0] > 0 && a[0] < vw && a[1] > 60 && a[1] < vh) addLabel(0, 'Surge!', a[0], a[1] - 16, TEXT_HUE.pwr, 1); }
   }
   for (const p of ui.pops) {
     const a = anchorOf(p.e);
-    if (a) addLabel(1, p.text, a[0], a[1], p.color, Math.min(1, p.t / 0.35));
+    if (a && a[0] > -20 && a[0] < vw + 20 && a[1] > 60 && a[1] < vh + 20) addLabel(1, p.text, a[0], a[1], p.color, Math.min(1, p.t / 0.35));
   }
   for (const fl of fx.floats) {
+    const [x, y] = P(fl.x, 0, fl.z);
+    if (x < 0 || x > vw || y < 80 || y > vh) continue;
     addLabel(2, fl.text, projectX(fl.x, fl.z), projectY(fl.x, fl.y + 0.6, fl.z), fl.color, Math.min(1, fl.life / fl.maxLife * 1.8));
   }
   drawLabels();
+}
+
+// The end of a game, as one picture: the base, and its story underneath
+const CARD_W = 780, CARD_MAX = 14, CARD_FIELD = 660;
+function postcard(title) {
+  const cv = document.createElement('canvas'), keep = { ctx, vw, vh, camPanX, camPanY, camZoom, camYaw, camLift, phone, sheet, pops: ui.pops, fx, weather: state.weather };
+  // Too much for one card: the small news goes first
+  let lines = story();
+  for (const small of ['joined', 'storm', 'strong', 'land']) while (lines.length > CARD_MAX && lines.some((l) => l.tale === small)) lines.splice(lines.findLastIndex((l) => l.tale === small), 1);
+  lines = lines.slice(-CARD_MAX);
+  const rows = Math.max(1, Math.ceil(lines.length / 2)), height = CARD_FIELD + 104 + rows * 48;
+  cv.width = CARD_W; cv.height = height;
+  ctx = cv.getContext('2d');
+  vw = CARD_W; vh = CARD_FIELD; camYaw = camLift = 0; camZoom = 1; phone = false; sheet = null; ui.pops = []; fx = { pings: [], sparks: [], floats: [] }; state.weather = null;
+  camYaw = bestTurn(70, 90);
+  jumpTo(wholeLand(70, 90));
+  updateMetrics(); anchorPaints();
+  drawField(2, state.eclipseMix, true);
+  LABELS.length = 0;
+  ctx.fillStyle = '#fffdf6'; ctx.fillRect(0, CARD_FIELD, CARD_W, height - CARD_FIELD);
+  pen(4); seg([0, CARD_FIELD], [CARD_W, CARD_FIELD], 5); ctx.stroke();
+  const face = '"Marker Felt", "Chalkboard SE", "Comic Neue", "Comic Sans MS", cursive';
+  ctx.fillStyle = INK; ctx.textBaseline = 'alphabetic';
+  ctx.font = `48px ${face}`; ctx.fillText(title, 30, CARD_FIELD + 62);
+  lines.forEach((l, i) => {
+    const x = 30 + (i >= rows ? 376 : 0), y = CARD_FIELD + 122 + (i % rows) * 48;
+    ctx.font = `33px ${face}`;
+    ctx.fillStyle = TEXT_HUE.star; ctx.fillText(l.day, x, y);
+    ctx.fillStyle = l.tale === 'died' ? TEXT_HUE.bad : INK; ctx.fillText(l.text, x + 48, y, 312);
+  });
+  ({ ctx, vw, vh, camPanX, camPanY, camZoom, camYaw, camLift, phone, sheet, fx } = keep);
+  ui.pops = keep.pops; state.weather = keep.weather;
+  updateMetrics(); anchorPaints();
+  return { src: cv.toDataURL('image/png'), alt: `${title}. ${lines.map((l) => `Day ${l.day}: ${l.text}.`).join(' ')}` };
 }

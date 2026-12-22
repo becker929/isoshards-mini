@@ -1,4 +1,4 @@
-//! Getting around: flying, orbiting, and walking over the bridges.
+//! Getting around: flying, orbiting, and walking.
 
 use crate::*;
 
@@ -33,62 +33,24 @@ pub(crate) fn orbit_bot(b: &mut Bot, mx: f64, mz: f64, mrx: f64, mrz: f64, dt: f
     }
 }
 
-pub(crate) fn land_at(x: f64, z: f64) -> Option<LandId> {
-    for l in &LAND_SPECS {
-        if x > l.box_rect[0] - 0.4
-            && x < l.box_rect[2] + 0.4
-            && z > l.box_rect[1] - 0.4
-            && z < l.box_rect[3] + 0.4
-        {
-            return Some(l.id);
-        }
-    }
-    None
-}
-
-pub(crate) fn bridge_at(x: f64, z: f64) -> Option<LandId> {
-    for l in &LAND_SPECS {
-        let (ax, az) = l.near;
-        let (bx, bz) = l.far;
-        let dx = bx - ax;
-        let dz = bz - az;
-        let t = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz);
-        if t > 0.02 && t < 0.98 && (x - ax - dx * t).hypot(z - az - dz * t) < 0.5 {
-            return Some(l.id);
-        }
-    }
-    None
-}
-
-pub fn route(cx: f64, cz: f64, x: f64, z: f64) -> ([(f64, f64); 4], usize) {
-    let from = land_at(cx, cz);
-    let to = land_at(x, z);
-    let on = if from.is_none() { bridge_at(cx, cz) } else { None };
-    let mut path = [(0.0, 0.0); 4];
-    let mut len = 0;
-    if from == to && on.is_none() {
-        return (path, 0);
-    }
-    if let Some(f) = from {
-        let s = f.spec();
-        path[len] = s.far;
-        len += 1;
-        path[len] = s.near;
-        len += 1;
-    } else if let Some(o) = on {
-        if on != to {
-            path[len] = o.spec().near;
+impl Game {
+    /// Straight there if it is this cluster or the next one. Otherwise through the clusters
+    /// between, so nobody walks across a bay.
+    pub fn route(&self, x0: f64, z0: f64, x1: f64, z1: f64) -> ([(f64, f64); 4], usize) {
+        let (from, to) = (self.world.region_at(x0, z0), self.world.region_at(x1, z1));
+        let mut path = [(0.0, 0.0); 4];
+        let mut len = 0;
+        let left = self.world.steps(to);
+        let mut at = from;
+        while left[at as usize] > 1 && len < path.len() {
+            at = (0..REGIONS as u8)
+                .filter(|&r| self.world.regions[at as usize].near >> r & 1 == 1)
+                .min_by_key(|&r| left[r as usize])
+                .unwrap();
+            let r = self.world.regions[at as usize];
+            path[len] = (r.x, r.z + CELL * 0.5); // around the machine in the middle
             len += 1;
         }
+        (path, len)
     }
-    if let Some(t) = to {
-        let s = t.spec();
-        if on != to {
-            path[len] = s.near;
-            len += 1;
-        }
-        path[len] = s.far;
-        len += 1;
-    }
-    (path, len)
 }

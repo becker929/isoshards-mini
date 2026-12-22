@@ -5,7 +5,7 @@ use std::cell::UnsafeCell;
 
 use isoshards_sim::{
     rules_json,
-    CargoId, Game, IdeaId, Kind, LandId, MachType, ShipKind, SiteId, DEALS, MAX_CREW, MAX_DROPS,
+    CargoId, Game, IdeaId, Kind, MachType, ShipKind, SiteId, DEALS, MAX_CREW, MAX_DROPS,
     MAX_LANDS, MAX_MACHINES, MAX_UI_EVENTS, UI_EVENT_STRIDE,
 };
 
@@ -15,46 +15,22 @@ struct WasmState {
     ui_events: Vec<f64>,
     n_ui_events: usize,
     save_buf: Vec<u8>,
-    rules: String,
+    text: String,
 }
 
-/// Expanded flat snapshot layout (1030 f64s):
-/// [0..72)    : scalars:
-///              [0..64)  time, shift, shift_t, day, eclipse, eclipse_mix, game_over, intro_done,
-///                       pwr, cap_pwr, h2o, cap_h2o, o2, cap_o2, bio, cap_bio, used, parts, ore, idea,
-///                       mood, grief, made, ran_low, saved, storms, done_mask, won, hold, ideas_mask,
-///                       idea_pool_len, idea_pool[0..3],
-///                       weather_id, weather_left, next_weather_id, next_weather_at,
-///                       has_cat, cat_x, cat_z, cat_hop,
-///                       bot_x, bot_z, bot_state, bot_target,
-///                       bot2_x, bot2_z, bot2_state, bot2_target,
-///                       has_ship, ship_kind, ship_t, ship_picks, ship_len,
-///                       ship_item0..3 (cargo_id / crew_name_id / global DEALS index),
-///                       n_machines, n_crew, n_lands, n_drops, max_crew
-///              [64..70) flow_pwr, flow_h2o, flow_o2, flow_bio, cat_wait, last_death
-///              [70] next_fault_timer, [71] reserved
-/// [72..552)  : 24 machines x 20 f64s:
-///              (slot_id, ty, kind, condition, crop, telegraph, build_left, build_total,
-///               build_anim, stage, tune, running, bump, shake, next_ty_or_neg1, next_left,
-///               q, next_total, next_tune, next_paid)
-/// [552..952) : 20 crew x 20 f64s:
-///              (name_id, spec, trait_kind, home, alive, state, target_slot, x, z, hp,
-///               stamina, xp, level, alone, sick, hop,
-///               walk_phase, task_time, task_dur, hurt_cause_mask)
-/// [952..1000): 6 lands x 8 f64s:
-///              (land_id, build_left, build_total, build_anim, bump, x, z, q)
-/// [1000..1030): 6 drops x 5 f64s:
-///              (id, x, z, y, life)
-pub const SCALAR_LEN: usize = 72;
+/// One flat list of numbers that the page reads after every step. First the scalars, in the order
+/// `sim_snapshot` writes them, then the machines, crew, lands and drops. `sim_layout` tells the
+/// page where each part starts and how long one entry is. scripts/bridge.js reads it all back.
+pub const SCALAR_LEN: usize = 76;
 pub const MACH_OFFSET: usize = SCALAR_LEN;
-pub const MACH_STRIDE: usize = 20;
-pub const CREW_OFFSET: usize = MACH_OFFSET + MAX_MACHINES * MACH_STRIDE; // 552
-pub const CREW_STRIDE: usize = 20;
-pub const LAND_OFFSET: usize = CREW_OFFSET + MAX_CREW * CREW_STRIDE; // 952
+pub const MACH_STRIDE: usize = 21;
+pub const CREW_OFFSET: usize = MACH_OFFSET + MAX_MACHINES * MACH_STRIDE;
+pub const CREW_STRIDE: usize = 21;
+pub const LAND_OFFSET: usize = CREW_OFFSET + MAX_CREW * CREW_STRIDE;
 pub const LAND_STRIDE: usize = 8;
-pub const DROP_OFFSET: usize = LAND_OFFSET + MAX_LANDS * LAND_STRIDE; // 1000
+pub const DROP_OFFSET: usize = LAND_OFFSET + MAX_LANDS * LAND_STRIDE;
 pub const DROP_STRIDE: usize = 5;
-pub const SNAP_LEN: usize = DROP_OFFSET + MAX_DROPS * DROP_STRIDE; // 1030
+pub const SNAP_LEN: usize = DROP_OFFSET + MAX_DROPS * DROP_STRIDE;
 
 struct SyncCell<T>(UnsafeCell<T>);
 unsafe impl<T> Sync for SyncCell<T> {}
@@ -74,7 +50,7 @@ fn with_state<R>(f: impl FnOnce(&mut WasmState) -> R) -> R {
             ui_events: vec![0.0; MAX_UI_EVENTS * UI_EVENT_STRIDE],
             n_ui_events: 0,
             save_buf: Vec::new(),
-            rules: String::new(),
+            text: String::new(),
         }
     });
     f(st)
@@ -85,7 +61,7 @@ fn encode_site(target: Option<SiteId>) -> f64 {
     match target {
         None => -1.0,
         Some(SiteId::Machine(slot)) => slot as f64,
-        Some(SiteId::Land(lid)) => (100 + lid as u8) as f64,
+        Some(SiteId::Land(lid)) => (100 + lid) as f64,
     }
 }
 
@@ -185,13 +161,22 @@ pub extern "C" fn sim_scrap_slot(slot_id: u8) -> u8 {
 }
 
 #[no_mangle]
-pub extern "C" fn sim_buy_land(land_id: u8) -> u8 {
+pub extern "C" fn sim_buy_land(region: u8) -> u8 {
+    with_state(|st| u8::from(st.game.buy_land(region)))
+}
+
+/// `ci` 255: whoever is best placed to go
+#[no_mangle]
+pub extern "C" fn sim_look_at(ci: u8, region: u8) -> u8 {
     with_state(|st| {
-        let Some(lid) = LandId::from_u8(land_id) else {
-            return 0;
-        };
-        u8::from(st.game.buy_land(lid))
+        let who = if ci == 255 { st.game.best_scout(region) } else { Some(ci as usize) };
+        u8::from(who.is_some_and(|c| st.game.look_at(c, region)))
     })
+}
+
+#[no_mangle]
+pub extern "C" fn sim_light_beacon() -> u8 {
+    with_state(|st| u8::from(st.game.light_beacon()))
 }
 
 #[no_mangle]
@@ -267,7 +252,7 @@ pub extern "C" fn sim_keep_going() {
 }
 
 // ---------------------------------------------------------------------------
-// Binary save/load (version 4)
+// Binary save/load
 // ---------------------------------------------------------------------------
 
 #[no_mangle]
@@ -322,12 +307,23 @@ pub extern "C" fn sim_allowed(ty: u8, slot_id: u8) -> u8 {
 }
 
 #[no_mangle]
-pub extern "C" fn sim_land_cost(land_id: u8) -> f64 {
-    with_state(|st| {
-        LandId::from_u8(land_id)
-            .map(|id| st.game.land_cost(id))
-            .unwrap_or(-1.0)
-    })
+pub extern "C" fn sim_land_cost(region: u8) -> f64 {
+    with_state(|st| if (region as usize) < MAX_LANDS { st.game.land_cost(region) } else { -1.0 })
+}
+
+#[no_mangle]
+pub extern "C" fn sim_can_look(region: u8) -> u8 {
+    with_state(|st| u8::from(st.game.can_look(region)))
+}
+
+#[no_mangle]
+pub extern "C" fn sim_can_open(region: u8) -> u8 {
+    with_state(|st| u8::from(st.game.can_open(region)))
+}
+
+#[no_mangle]
+pub extern "C" fn sim_can_light() -> u8 {
+    with_state(|st| u8::from(st.game.can_light()))
 }
 
 #[no_mangle]
@@ -465,14 +461,49 @@ pub extern "C" fn sim_wind_now() -> f64 {
 #[no_mangle]
 pub extern "C" fn sim_rules() -> *const u8 {
     with_state(|st| {
-        st.rules = rules_json();
-        st.rules.as_ptr()
+        st.text = rules_json();
+        st.text.as_ptr()
     })
 }
 
 #[no_mangle]
-pub extern "C" fn sim_rules_len() -> usize {
-    with_state(|st| st.rules.len())
+pub extern "C" fn sim_text_len() -> usize {
+    with_state(|st| st.text.len())
+}
+
+/// This game's land. It never changes during a game.
+#[no_mangle]
+pub extern "C" fn sim_world() -> *const u8 {
+    with_state(|st| {
+        st.text = st.game.world.json();
+        st.text.as_ptr()
+    })
+}
+
+/// What a machine here does for its neighbors, and they for it: `[[slot, gain, mood, why, out], ...]`
+#[no_mangle]
+pub extern "C" fn sim_links(slot_id: u8, ty: u8) -> *const u8 {
+    with_state(|st| {
+        let all = MachType::from_u8(ty)
+            .filter(|_| (slot_id as usize) < st.game.world.slots.len())
+            .map_or(Vec::new(), |mt| st.game.links_at(slot_id, mt));
+        let each: Vec<String> = all
+            .iter()
+            .map(|s| format!("[{},{},{},{},{}]", s.other, s.link.gain, s.link.mood, s.link.why as u8, u8::from(s.out)))
+            .collect();
+        st.text = format!("[{}]", each.join(","));
+        st.text.as_ptr()
+    })
+}
+
+/// The story so far: `[[day, tale, what], ...]`
+#[no_mangle]
+pub extern "C" fn sim_notes() -> *const u8 {
+    with_state(|st| {
+        let each: Vec<String> = st.game.notes.iter().map(|n| format!("[{},{},{}]", n.day, n.tale, n.what)).collect();
+        st.text = format!("[{}]", each.join(","));
+        st.text.as_ptr()
+    })
 }
 
 /// Write one order into the buffer from `sim_import_save_ptr` first.
@@ -500,6 +531,13 @@ pub extern "C" fn sim_ship_down() -> f64 {
 #[no_mangle]
 pub extern "C" fn sim_snapshot_len() -> usize {
     SNAP_LEN
+}
+
+#[no_mangle]
+pub extern "C" fn sim_layout(i: u8) -> usize {
+    [
+        MACH_OFFSET, MACH_STRIDE, CREW_OFFSET, CREW_STRIDE, LAND_OFFSET, LAND_STRIDE, DROP_OFFSET, DROP_STRIDE,
+    ][i as usize]
 }
 
 #[no_mangle]
@@ -641,7 +679,11 @@ pub extern "C" fn sim_snapshot() -> *const f64 {
         // s[68] set above with cat
         s[69] = g.last_death as u8 as f64;
         s[70] = g.next_fault_timer;
-        s[71] = 0.0;
+        s[71] = g.light;
+        s[72] = g.seen as f64;
+        s[73] = g.near_mood;
+        s[74] = f64::from(g.light_low);
+        s[75] = 0.0;
 
         for i in 0..MAX_MACHINES {
             let off = MACH_OFFSET + i * MACH_STRIDE;
@@ -660,6 +702,7 @@ pub extern "C" fn sim_snapshot() -> *const f64 {
                 s[off + 11] = if m.running { 1.0 } else { 0.0 };
                 s[off + 12] = m.bump;
                 s[off + 13] = m.shake;
+                s[off + 20] = m.near;
                 if let Some(n) = m.next {
                     s[off + 14] = n.ty as u8 as f64;
                     s[off + 15] = n.left;
@@ -703,6 +746,7 @@ pub extern "C" fn sim_snapshot() -> *const f64 {
                 s[off + 17] = c.task_time;
                 s[off + 18] = c.task_dur;
                 s[off + 19] = c.hurt_cause_mask as f64;
+                s[off + 20] = c.look.map_or(-1.0, |r| r as f64);
             } else {
                 s[off..off + CREW_STRIDE].fill(0.0);
             }
@@ -711,7 +755,7 @@ pub extern "C" fn sim_snapshot() -> *const f64 {
         for i in 0..MAX_LANDS {
             let off = LAND_OFFSET + i * LAND_STRIDE;
             if let Some(l) = g.lands.get(i) {
-                s[off] = l.id as u8 as f64;
+                s[off] = l.id as f64;
                 s[off + 1] = l.build_left;
                 s[off + 2] = l.build_total;
                 s[off + 3] = l.build_anim;

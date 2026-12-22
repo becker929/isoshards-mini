@@ -5,6 +5,7 @@
 mod entities;
 mod events;
 mod game;
+mod near;
 mod orders;
 mod rng;
 mod route;
@@ -14,11 +15,14 @@ mod stage;
 mod step;
 mod tables;
 mod workers;
+mod world;
 
 pub use entities::*;
 pub use events::*;
 pub use game::*;
+pub use near::*;
 pub use rng::*;
-pub use route::*;
+pub(crate) use route::*;
 pub use rules_json::rules_json;
 pub use tables::*;
+pub use world::*;

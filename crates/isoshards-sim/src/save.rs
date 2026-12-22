@@ -3,7 +3,7 @@
 use crate::*;
 
 const SAVE_MAGIC: [u8; 4] = *b"ISOS";
-const SAVE_VERSION: u16 = 4;
+const SAVE_VERSION: u16 = 5;
 
 struct BinWriter {
     buf: Vec<u8>,
@@ -31,7 +31,7 @@ impl BinWriter {
         match b.target {
             None => { self.u8(0); self.u8(0); }
             Some(SiteId::Machine(s)) => { self.u8(1); self.u8(s); }
-            Some(SiteId::Land(l)) => { self.u8(2); self.u8(l as u8); }
+            Some(SiteId::Land(l)) => { self.u8(2); self.u8(l); }
         }
     }
 }
@@ -74,7 +74,7 @@ impl<'a> BinReader<'a> {
         let target = match t_kind {
             0 => None,
             1 => Some(SiteId::Machine(t_val)),
-            2 => Some(SiteId::Land(LandId::from_u8(t_val)?)),
+            2 => Some(SiteId::Land(Some(t_val).filter(|&r| (r as usize) < REGIONS)?)),
             _ => return None,
         };
         Some(Bot { x, z, y, state, queue_idx, build_timer, weld_tick, intro_t, target })
@@ -137,6 +137,16 @@ impl Game {
         w.buf.extend_from_slice(&SAVE_MAGIC);
         w.u16(SAVE_VERSION);
 
+        w.i32(self.world.seed);
+        w.u16(self.seen);
+        w.f64(self.light);
+        w.bool(self.light_low);
+        w.u16(self.notes.len() as u16);
+        for n in &self.notes {
+            w.u32(n.day);
+            w.u8(n.tale);
+            w.u8(n.what);
+        }
         w.i32(self.rng.dice);
         w.f64(self.time);
         w.u32(self.shift);
@@ -242,6 +252,7 @@ impl Game {
             w.bool(c.alive);
             w.u8(c.state as u8);
             w.u8(c.target_slot.unwrap_or(255));
+            w.u8(c.look.unwrap_or(255));
             w.f64(c.task_time);
             w.f64(c.task_dur);
             w.f64(c.walk_phase);
@@ -251,7 +262,7 @@ impl Game {
 
         w.u16(self.lands.len() as u16);
         for l in &self.lands {
-            w.u8(l.id as u8);
+            w.u8(l.id);
             w.f64(l.build_left);
             w.f64(l.build_total);
             w.f64(l.build_anim);
@@ -331,6 +342,16 @@ impl Game {
         if r.take(4)? != SAVE_MAGIC || r.u16()? != SAVE_VERSION {
             return None;
         }
+        let world = World::new(r.i32()?);
+        let seen = r.u16()?;
+        let light = r.f64()?;
+        let light_low = r.bool()?;
+        let n_notes = r.u16()? as usize;
+        if n_notes > MAX_NOTES { return None; }
+        let mut notes = Vec::with_capacity(n_notes);
+        for _ in 0..n_notes {
+            notes.push(Note { day: r.u32()?, tale: r.u8()?, what: r.u8()? });
+        }
         let rng = Rng::new(r.i32()?);
         let time = r.f64()?;
         let shift = r.u32()?;
@@ -400,8 +421,7 @@ impl Game {
         let mut machines = Vec::with_capacity(MAX_MACHINES);
         for _ in 0..n_mach {
             let slot_id = r.u8()?;
-            if (slot_id as usize) >= SLOTS.len() { return None; }
-            let s = &SLOTS[slot_id as usize];
+            let s = world.slots.get(slot_id as usize)?;
             let ty = MachType::from_u8(r.u8()?)?;
             let stage = r.u8()?;
             let tune = r.u8()?;
@@ -451,6 +471,7 @@ impl Game {
                 build_total,
                 build_anim,
                 running,
+                near: 1.0,
                 next,
             });
         }
@@ -484,10 +505,12 @@ impl Game {
                 3 => CrewState::Overdrive,
                 4 => CrewState::Rest,
                 5 => CrewState::Dead,
+                6 => CrewState::Look,
                 _ => return None,
             };
             let ts = r.u8()?;
             let target_slot = if ts == 255 { None } else { Some(ts) };
+            let look = Some(r.u8()?).filter(|&n| (n as usize) < REGIONS);
             let task_time = r.f64()?;
             let task_dur = r.f64()?;
             let walk_phase = r.f64()?;
@@ -512,6 +535,7 @@ impl Game {
                 alive,
                 state,
                 target_slot,
+                look,
                 task_time,
                 task_dur,
                 walk_phase,
@@ -524,8 +548,8 @@ impl Game {
         if n_lands > MAX_LANDS { return None; }
         let mut lands = Vec::with_capacity(MAX_LANDS);
         for _ in 0..n_lands {
-            let id = LandId::from_u8(r.u8()?)?;
-            let spec = id.spec();
+            let id = r.u8()?;
+            let spec = world.regions.get(id as usize)?;
             let build_left = r.f64()?;
             let build_total = r.f64()?;
             let build_anim = r.f64()?;
@@ -612,7 +636,13 @@ impl Game {
         let mut death_log = Vec::with_capacity(n_dlog);
         for _ in 0..n_dlog { death_log.push(DeathCause::from_u8(r.u8()?)); }
 
-        Some(Self {
+        let mut g = Self {
+            world,
+            seen,
+            near_mood: 0.0,
+            light,
+            light_low,
+            notes,
             rng,
             time,
             shift,
@@ -673,7 +703,9 @@ impl Game {
             events: Vec::with_capacity(MAX_EVENTS),
             record_ui_events,
             ui_events: Vec::new(),
-        })
+        };
+        g.relink();
+        Some(g)
     }
 }
 
@@ -691,8 +723,14 @@ mod tests {
             g.clear_ui_events();
         }
         g.parts = 100.0;
-        g.buy_land(LandId::Ice);
-        g.build(4, MachType::Battery);
+        let next = (1..REGIONS as u8).find(|&r| g.can_look(r)).unwrap();
+        assert!(g.look_at(0, next));
+        for _ in 0..400 {
+            g.step_sim(0.05, None);
+        }
+        assert!(g.buy_land(next));
+        let free = (1..CELLS as u8).find(|&s| g.get_machine(s).is_none()).unwrap();
+        assert!(g.build(free, MachType::Battery));
         for _ in 0..400 {
             g.step_sim(0.05, None);
             g.clear_ui_events();
@@ -720,5 +758,7 @@ mod tests {
         assert_eq!(g.crew.len(), g2.crew.len());
         assert_eq!(g.lands.len(), g2.lands.len());
         assert_eq!(g.rng.dice, g2.rng.dice);
+        assert_eq!(g.notes, g2.notes);
+        assert_eq!(g.seen, g2.seen);
     }
 }

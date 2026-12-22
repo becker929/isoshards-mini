@@ -65,6 +65,16 @@ pub struct Game {
     pub won: u32,
     pub hold: bool,
 
+    pub world: World,
+    /// Bit n: someone has looked at region n
+    pub seen: u16,
+    /// Sum of what neighbors do to the mood
+    pub near_mood: f64,
+    /// Seconds the beacon has shone. 0: nobody has lit it.
+    pub light: f64,
+    pub light_low: bool,
+    pub notes: Vec<Note>,
+
     pub held_crew: Option<u8>, // name_id of held crew
     pub last_death: DeathCause,
     pub death_log: Vec<DeathCause>,
@@ -133,6 +143,12 @@ impl Game {
             goal_t: 0.0,
             won: 0,
             hold: false,
+            world: World::new(seed),
+            seen: 1,
+            near_mood: 0.0,
+            light: 0.0,
+            light_low: false,
+            notes: Vec::new(),
             held_crew: None,
             last_death: DeathCause::None,
             death_log: Vec::new(),
@@ -301,13 +317,56 @@ impl Game {
     }
 
     #[inline]
-    pub fn own_land(&self, id: LandId) -> Option<&LandState> {
-        self.lands.iter().find(|l| l.id == id)
+    pub fn own_land(&self, region: u8) -> Option<&LandState> {
+        self.lands.iter().find(|l| l.id == region)
+    }
+
+    #[inline]
+    pub fn region_open(&self, region: u8) -> bool {
+        region == HOME || matches!(self.own_land(region), Some(l) if l.build_left == 0.0)
+    }
+
+    #[inline]
+    pub fn has_seen(&self, region: u8) -> bool {
+        self.seen >> region & 1 == 1
+    }
+
+    /// Next to ground that is already yours
+    pub fn in_reach(&self, region: u8) -> bool {
+        (region as usize) < REGIONS
+            && (0..REGIONS as u8).any(|r| self.world.regions[region as usize].near >> r & 1 == 1 && self.region_open(r))
+    }
+
+    /// Nobody knows what is there yet, and nobody is on the way
+    pub fn can_look(&self, region: u8) -> bool {
+        self.in_reach(region) && !self.has_seen(region) && !self.crew.iter().any(|c| c.alive && c.look == Some(region))
+    }
+
+    pub fn can_open(&self, region: u8) -> bool {
+        self.in_reach(region) && self.has_seen(region) && region != HOME && self.own_land(region).is_none()
+    }
+
+    /// The stages stand and it has not been lit yet
+    pub fn can_light(&self) -> bool {
+        self.light == 0.0
+            && self.won == 0
+            && self.machines.iter().any(|m| m.ty == MachType::Beacon && m.stage >= BEACON_STAGES && m.work_left() == 0.0)
+    }
+
+    #[inline]
+    pub fn lighting(&self) -> bool {
+        self.light > 0.0 && self.won == 0
+    }
+
+    pub(crate) fn note(&mut self, tale: Tale, what: u8) {
+        if self.notes.len() < MAX_NOTES {
+            self.notes.push(Note { day: self.day, tale: tale as u8, what });
+        }
     }
 
     #[inline]
     pub fn land_open(&self, id: LandId) -> bool {
-        matches!(self.own_land(id), Some(l) if l.build_left == 0.0)
+        self.lands.iter().any(|l| l.build_left == 0.0 && self.world.regions[l.id as usize].land == id)
     }
 
     #[inline]
@@ -316,8 +375,8 @@ impl Game {
     }
 
     #[inline]
-    pub fn land_cost(&self, id: LandId) -> f64 {
-        id.spec().cost + (self.lands.len() as f64) * 8.0
+    pub fn land_cost(&self, region: u8) -> f64 {
+        self.world.regions[region as usize].land.spec().cost + (self.lands.len() as f64) * 8.0
     }
 
     #[inline]
@@ -342,13 +401,11 @@ impl Game {
     #[inline]
     pub fn allowed(&self, ty: MachType, slot_id: u8) -> bool {
         let t = ty.spec();
-        let s = &SLOTS[slot_id as usize];
-        if let Some(req_land) = t.land {
-            if s.land != Some(req_land) {
-                return false;
-            }
+        let Some(s) = self.world.slots.get(slot_id as usize) else { return false };
+        if !s.plot || ty == MachType::Hab || !self.region_open(s.region) || t.land.is_some_and(|l| l != s.land) {
+            return false;
         }
-        if s.land == Some(LandId::Hill) && ty != MachType::Beacon {
+        if s.land == LandId::Hill && ty != MachType::Beacon {
             return false;
         }
         if let Some(req_idea) = ty.required_idea() {
@@ -396,8 +453,8 @@ impl Game {
     }
 
     #[inline]
-    pub fn max_tune(m: &Machine) -> u8 {
-        if m.land.is_some() { 3 } else { 2 }
+    pub fn max_tune(_: &Machine) -> u8 {
+        3
     }
 
     #[inline]

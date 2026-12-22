@@ -37,6 +37,7 @@ impl Game {
             alive: true,
             state: CrewState::Idle,
             target_slot: None,
+            look: None,
             task_time: 0.0,
             task_dur: 0.0,
             walk_phase: 0.0,
@@ -162,11 +163,17 @@ impl Game {
     }
 
     pub(crate) fn step_weather(&mut self) {
+        if self.lighting() {
+            return; // the storm stays as long as the light does
+        }
         if let Some(mut w) = self.weather {
             w.left = w.left.saturating_sub(1);
             if w.left == 0 {
                 if w.id == WeatherId::Storm && self.storm_ok {
                     self.storms += 1;
+                    if self.storms == 1 {
+                        self.note(Tale::Storm, 0);
+                    }
                 }
                 self.weather = None;
             } else {
@@ -206,7 +213,7 @@ impl Game {
         }
         if self.next_weather.is_none() && self.shift >= 5 {
             if self.bag.is_empty() {
-                let mut b = WEATHER_BAG.to_vec();
+                let mut b = self.world.kind.weather().to_vec();
                 self.rng.shuffle(&mut b);
                 self.bag = b;
             }
@@ -234,14 +241,12 @@ impl Game {
             if self.drop_t <= 0.0 && self.drops.len() < MAX_DROPS {
                 self.drop_t = 2.2 + self.rng.next_f64() * 1.6;
                 for _ in 0..20 {
-                    let x = 3.0 + self.rng.next_f64() * 13.0;
-                    let z = 3.0 + self.rng.next_f64() * 13.0;
-                    let near_slot = SLOTS[..NUM_BUILD_SLOTS]
-                        .iter()
-                        .any(|p| (p.x - x).hypot(p.z - z) < 1.9);
-                    let near_hab = (x - 3.5).hypot(z - 9.0) < 2.4;
+                    let x = HOME_POS.0 + (self.rng.next_f64() - 0.5) * 13.0;
+                    let z = HOME_POS.1 + (self.rng.next_f64() - 0.5) * 13.0;
+                    let near_slot = self.world.slots[1..CELLS].iter().any(|p| (p.x - x).hypot(p.z - z) < 1.9);
+                    let near_hab = (x - HOME_POS.0).hypot(z - HOME_POS.1) < 2.4;
                     let near_drop = self.drops.iter().any(|d| (d.x - x).hypot(d.z - z) < 1.5);
-                    if near_slot || near_hab || x + z > 30.0 || near_drop {
+                    if near_slot || near_hab || near_drop {
                         continue;
                     }
                     self.queue += 1;
@@ -292,8 +297,8 @@ impl Game {
             return;
         }
         c.wait = 3.0 + self.rng.next_f64() * 9.0;
-        c.tx = 5.5 + self.rng.next_f64() * 7.0;
-        c.tz = 5.8 + self.rng.next_f64() * 1.8;
+        c.tx = 6.2 + self.rng.next_f64() * 5.6;
+        c.tz = 10.9 + self.rng.next_f64() * 1.4;
         self.cat = Some(c);
     }
 
@@ -308,6 +313,8 @@ impl Game {
         match g {
             GoalId::Save => self.saved >= 1,
             GoalId::Build => running_at_least(5),
+            GoalId::Near => self.machines.iter().any(|m| m.near > 1.0) || self.near_mood > 0.0,
+            GoalId::Look => self.seen & !1 != 0,
             GoalId::Land1 => self.lands_open() >= 1,
             GoalId::Lab => self.has_running(MachType::Lab),
             GoalId::Swap => self
@@ -412,8 +419,11 @@ impl Game {
     }
 
     pub(crate) fn step_intro(&mut self, dt: f64) {
-        let (ty, slot_id) = INTRO[self.bot.queue_idx];
-        let s = &SLOTS[slot_id as usize];
+        let (ty, slot_id) = match self.bot.queue_idx {
+            0 => (MachType::Hab, HAB_SLOT),
+            n => (FIRST_MACHINES[n - 1], self.world.start[n - 1]),
+        };
+        let s = *self.world.slot(slot_id);
         if self.bot.state == BotState::Fly {
             if !fly_to(
                 &mut self.bot.x,
@@ -455,11 +465,12 @@ impl Game {
         }
         self.machines[mi].condition = 92.0;
         self.machines[mi].bump = 0.7;
+        self.relink();
         self.push_ui(UI_PING, mkind as u8 as f64, 0.0, mx, 0.0, mz);
         self.emit(SimEvent::Sound(Sound::Build));
         self.bot.queue_idx += 1;
         self.bot.state = BotState::Fly;
-        if self.bot.queue_idx < INTRO.len() {
+        if self.bot.queue_idx <= FIRST_MACHINES.len() {
             return;
         }
         self.bot.state = BotState::Idle;
@@ -497,11 +508,12 @@ impl Game {
     pub fn wind_now(&self) -> f64 {
         (0.85 + 0.35 * (self.time * 0.21).sin() + 0.2 * (self.time * 0.57 + 1.0).sin())
             * if self.weather_is(WeatherId::Storm) { 1.8 } else { 1.0 }
+            * self.world.kind.spec().wind
     }
 
     #[inline]
     pub(crate) fn sun_now(&self) -> f64 {
-        if self.eclipse {
+        let sky = if self.eclipse {
             0.0
         } else if self.weather_is(WeatherId::Storm) {
             0.35
@@ -509,14 +521,15 @@ impl Game {
             1.5
         } else {
             1.0
-        }
+        };
+        sky * self.world.kind.spec().sun
     }
 
     #[inline]
     pub(crate) fn land_bonus(m: &Machine, t: &MachSpec) -> f64 {
-        if m.land == Some(LandId::Ridge) && m.kind == Kind::Pwr && (t.sun || t.wind) {
+        if m.land == LandId::Ridge && m.kind == Kind::Pwr && (t.sun || t.wind) {
             1.5
-        } else if m.land == Some(LandId::Meadow) && (t.crop > 0.0 || t.feed > 0.0) {
+        } else if m.land == LandId::Meadow && (t.crop > 0.0 || t.feed > 0.0) {
             1.5
         } else {
             1.0
@@ -530,7 +543,7 @@ impl Game {
         let cap_h2o = self.cap_of(Kind::H2o);
         let cap_o2 = self.cap_of(Kind::O2);
         let cap_bio = self.cap_of(Kind::Bio);
-        let powered = self.pwr > 1.5;
+        let powered = self.pwr > DARK;
         let wet = self.h2o > 1.0;
         let demand = 1.0 + ((self.day - 1) as f64) * 0.035;
         let mouths = if alive > 0 {
@@ -543,12 +556,16 @@ impl Game {
         } else {
             0.0
         };
-        let draw = if self.weather_is(WeatherId::Cold) { 1.35 } else { 1.0 };
+        let world = self.world.kind.spec();
+        let draw = world.draw * if self.weather_is(WeatherId::Cold) { 1.35 } else { 1.0 };
         let soil = if self.has_idea(IdeaId::Soil) { 1.2 } else { 1.0 };
         let has_panels = self.has_idea(IdeaId::Panels);
         let mut food_rate = 0.0;
 
         self.pwr -= 0.5 * dt;
+        if self.lighting() && powered {
+            self.pwr -= LIGHT_DRAW * dt;
+        }
 
         let n_m = self.machines.len();
         for mi in 0..n_m {
@@ -565,7 +582,7 @@ impl Game {
             if e == 0.0 {
                 continue;
             }
-            let g = e * Self::land_bonus(&m, t) * m.tuned();
+            let g = e * Self::land_bonus(&m, t) * m.tuned() * m.near;
             if m.kind == Kind::O2 && self.o2 >= cap_o2 {
                 continue;
             }
@@ -602,12 +619,12 @@ impl Game {
             } else if t.keeps > 0.0 {
                 let w = self.used.min(t.out * g * dt);
                 self.used -= w;
-                self.h2o += w * t.keeps;
+                self.h2o += w * (t.keeps - world.lost);
                 if self.used < 0.01 {
                     self.machines[mi].running = false;
                 }
             } else if t.raw > 0.0 {
-                self.h2o += t.raw * g * dt;
+                self.h2o += t.raw * g * dt * if t.night { world.dew } else { 1.0 };
             } else if t.feed > 0.0 {
                 self.bio += t.feed * g * dt;
                 self.used += t.water * 0.8 * e * dt;
@@ -628,7 +645,7 @@ impl Game {
                 let scope_mult = if self.eclipse && self.runs(MachType::Scope) { 1.6 } else { 1.0 };
                 self.idea += t.think * g * dt * scope_mult;
             } else if t.dig > 0.0 {
-                self.ore += t.dig * g * dt;
+                self.ore += t.dig * g * dt * world.dig;
             } else if t.shop > 0.0 {
                 let o = self.ore.min(t.shop * g * dt);
                 self.ore -= o;
@@ -664,13 +681,13 @@ impl Game {
         self.o2 = self.o2.min(cap_o2).max(0.0);
         self.bio = self.bio.min(cap_bio).max(0.0);
         self.used = self.used.min(140.0);
-        if self.pwr < 1.5 {
+        if self.pwr < DARK {
             self.storm_ok = false;
         }
 
         // Mood
         self.grief = (self.grief - dt * 0.35).max(0.0);
-        let mut goal = 52.0 - self.grief
+        let mut goal = 52.0 - self.grief + self.near_mood
             + if self.cat.is_some() { 8.0 } else { 0.0 }
             + if self.land_open(LandId::Spring) { 8.0 } else { 0.0 };
         for m in &self.machines {
@@ -721,8 +738,8 @@ impl Game {
             if !m.needs_crew() || m.build_left > 0.0 {
                 continue;
             }
-            let age = (1.0 + (day_f - 1.0) * if m.land.is_some() { 0.03 } else { 0.08 }) * walls_mult;
-            let ice_mult = if m.land == Some(LandId::Ice) { 0.75 } else { 1.0 };
+            let age = (1.0 + (day_f - 1.0) * AGE) * walls_mult * self.world.kind.spec().wear;
+            let ice_mult = if m.land == LandId::Ice { 0.75 } else { 1.0 };
             let boost_mult = if self.boost_of(&m) > 1.0 { 1.15 } else { 1.0 };
             self.machines[mi].condition =
                 (m.condition - m.spec().wear * age * ice_mult * boost_mult * dt).max(0.0);
@@ -806,6 +823,40 @@ impl Game {
         self.push_ui(UI_FLOAT, 11.0, 0.0, mx, 1.6, mz);
     }
 
+    /// The beacon has been lit. It counts the seconds it shines, and waits when the power is out.
+    pub(crate) fn step_light(&mut self, dt: f64) {
+        if !self.lighting() {
+            return;
+        }
+        if self.pwr <= DARK {
+            if !self.light_low {
+                self.light_low = true;
+                self.push_ui(UI_SAY, 14.0, 0.0, 0.0, 3.2, 0.0);
+                self.emit(SimEvent::Sound(Sound::Fault));
+            }
+            return;
+        }
+        if self.light_low && self.pwr > 12.0 {
+            self.light_low = false; // say it again next time
+        }
+        let was = self.light;
+        self.light += dt;
+        for n in 1..DAY_SHIFTS {
+            let at = SHIFT_SEC * n as f64;
+            if was < at && self.light >= at {
+                self.push_ui(UI_SAY, 15.0, (DAY_SHIFTS - n) as f64, 0.0, 2.8, 0.0);
+            }
+        }
+        if self.light < LIGHT_SEC {
+            return;
+        }
+        self.weather = None;
+        self.won = self.day;
+        self.hold = true;
+        self.note(Tale::Lit, 0);
+        self.emit(SimEvent::Won);
+    }
+
     pub(crate) fn step_effects(&mut self, dt: f64) {
         for l in &mut self.lands {
             if l.bump > 0.0 {
@@ -866,6 +917,7 @@ impl Game {
         }
         let alive = self.crew_now();
         self.step_flow(dt, alive);
+        self.step_light(dt);
         if STOCK_KINDS
             .iter()
             .any(|&k| self.stock_pct(k) < k.low_threshold())

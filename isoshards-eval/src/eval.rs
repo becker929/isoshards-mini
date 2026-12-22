@@ -6,7 +6,7 @@ use std::thread;
 
 use crate::sim::{
     CargoId, CrewState, DeathCause, Game, Kind, MachType, Rng, ShipKind, MAX_MACHINES,
-    NUM_BUILD_SLOTS, NUM_MACH_TYPES, SHIFT_SEC, SLOTS,
+    NUM_MACH_TYPES, SHIFT_SEC,
 };
 
 pub const NUM_NICHES: usize = 12;
@@ -62,8 +62,8 @@ pub struct EpResult {
 }
 
 #[inline]
-fn worked_slot_mask(g: &Game) -> u32 {
-    let mut mask = 0u32;
+fn worked_slot_mask(g: &Game) -> u64 {
+    let mut mask = 0u64;
     for c in &g.crew {
         if c.alive
             && matches!(
@@ -72,8 +72,8 @@ fn worked_slot_mask(g: &Game) -> u32 {
             )
         {
             if let Some(sid) = c.target_slot {
-                if sid < 32 {
-                    mask |= 1u32 << sid;
+                if sid < 64 {
+                    mask |= 1u64 << sid;
                 }
             }
         }
@@ -88,18 +88,8 @@ fn has_builder_busy(g: &Game) -> bool {
 
 #[inline]
 fn free_plot(g: &Game) -> Option<u8> {
-    for sid in 0..NUM_BUILD_SLOTS as u8 {
-        let s = &SLOTS[sid as usize];
-        if let Some(lid) = s.land {
-            if !g.land_open(lid) {
-                continue;
-            }
-        }
-        if g.get_machine(sid).is_none() {
-            return Some(sid);
-        }
-    }
-    None
+    let mut open = g.world.slots.iter().filter(|s| s.plot && g.region_open(s.region));
+    open.find(|s| g.get_machine(s.id).is_none()).map(|s| s.id)
 }
 
 #[inline]
@@ -150,7 +140,7 @@ fn tend_crew(g: &mut Game, no_overdrive: bool, min_stam: f64, low_bias: f64) {
     let mut n_urgent = 0usize;
     for i in 1..g.machines.len() {
         let m = &g.machines[i];
-        if m.troubled() && (wmask & (1u32 << m.slot_id)) == 0 {
+        if m.troubled() && (wmask & (1u64 << m.slot_id)) == 0 {
             urgent[n_urgent] = i;
             n_urgent += 1;
         }
@@ -189,9 +179,9 @@ fn tend_crew(g: &mut Game, no_overdrive: bool, min_stam: f64, low_bias: f64) {
                 let sid = g.machines[mi].slot_id;
                 if g.assign_crew_to_slot(ci, sid, false) {
                     if let Some(ps) = prev_slot {
-                        wmask &= !(1u32 << ps);
+                        wmask &= !(1u64 << ps);
                     }
-                    wmask |= 1u32 << sid;
+                    wmask |= 1u64 << sid;
                 }
             }
         }
@@ -208,12 +198,12 @@ fn tend_crew(g: &mut Game, no_overdrive: bool, min_stam: f64, low_bias: f64) {
             if m.ty.spec().sun
                 && m.telegraph <= 0.0
                 && m.condition > 65.0
-                && (wmask & (1u32 << slot_id)) != 0
+                && (wmask & (1u64 << slot_id)) != 0
             {
                 if let Some(wi) = g.worker_on_slot(slot_id) {
                     if g.crew[wi].state == CrewState::Overdrive {
                         g.send_home(wi);
-                        wmask &= !(1u32 << slot_id);
+                        wmask &= !(1u64 << slot_id);
                     }
                 }
             }
@@ -235,7 +225,7 @@ fn tend_crew(g: &mut Game, no_overdrive: bool, min_stam: f64, low_bias: f64) {
             let m = &g.machines[mi];
             if !m.needs_crew()
                 || m.build_left > 0.0
-                || (wmask & (1u32 << m.slot_id)) != 0
+                || (wmask & (1u64 << m.slot_id)) != 0
                 || (g.eclipse && m.ty.spec().sun)
             {
                 continue;
@@ -256,7 +246,7 @@ fn tend_crew(g: &mut Game, no_overdrive: bool, min_stam: f64, low_bias: f64) {
         if let Some(mi) = best_mi {
             let sid = g.machines[mi].slot_id;
             if g.assign_crew_to_slot(ci, sid, false) {
-                wmask |= 1u32 << sid;
+                wmask |= 1u64 << sid;
             }
         } else {
             break;

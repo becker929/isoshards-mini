@@ -63,14 +63,8 @@ pub fn rules_json() -> String {
         .join(",");
     let lands = list(&LAND_SPECS, |l| {
         format!(
-            "{{\"id\":\"{}\",\"name\":\"{}\",\"cost\":{},\"shifts\":{},\"needs\":{},\"box\":{:?},\"near\":{},\"far\":{}}}",
-            l.id.as_str(), l.name, l.cost, l.shifts, l.needs, l.box_rect, pair(l.near), pair(l.far)
-        )
-    });
-    let slots = list(&SLOTS, |s| {
-        format!(
-            "{{\"id\":\"{}\",\"x\":{},\"z\":{},\"rx\":{},\"rz\":{},\"land\":\"{}\",\"panel\":{{\"px\":{},\"pz\":{},\"wx\":{},\"wz\":{}}}}}",
-            s.name, s.x, s.z, s.rx, s.rz, s.land.map_or("", |l| l.as_str()), s.px, s.pz, s.wx, s.wz
+            "{{\"id\":\"{}\",\"name\":\"{}\",\"cost\":{},\"shifts\":{},\"plots\":{}}}",
+            l.id.as_str(), l.name, l.cost, l.shifts, l.plots
         )
     });
     let crew = list(FIRST_CREW.iter().chain(&ROSTER), |c| {
@@ -85,8 +79,8 @@ pub fn rules_json() -> String {
     });
     format!(
         "{{\"shiftSec\":{SHIFT_SEC},\"dayShifts\":{DAY_SHIFTS},\"cycle\":{CYCLE},\"supplyAt\":{SUPPLY_AT:?},\"crewAt\":{CREW_AT:?},\
-         \"beaconStages\":{BEACON_STAGES},\"worn\":{WORN},\"levels\":{LEVELS:?},\"low\":{{{low_marks}}},\
-         \"partsPos\":{},\"shipPos\":{},\"types\":{{{types}}},\"lands\":{lands},\"slots\":{slots},\"homes\":{},\
+         \"beaconStages\":{BEACON_STAGES},\"lightSec\":{LIGHT_SEC},\"worn\":{WORN},\"levels\":{LEVELS:?},\"low\":{{{low_marks}}},\
+         \"partsPos\":{},\"shipPos\":{},\"types\":{{{types}}},\"lands\":{lands},\"homes\":{},\
          \"crew\":{crew},\"cargo\":{cargo},\"deals\":{deals},\"ideas\":{},\"goals\":{},\"weather\":{}}}",
         pair(PARTS_POS),
         pair(SHIP_POS),
