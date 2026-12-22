@@ -16,6 +16,7 @@ import time
 BIND_HOST = os.environ.get("HOST", "127.0.0.1")
 PORT = int(sys.argv[1] if len(sys.argv) > 1 else os.environ.get("PORT", "8086"))
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+NEXT_DIR = os.path.join(BASE_DIR, "local", "next")  # a link to a working copy, to try before it goes live
 PUBLIC = {"/", "/index.html", "/sim_wasm.js", "/video.html", "/gameplay.mp4"}
 PAGE_FILE = re.compile(r"/page/[a-z]+\.(js|css)")  # the only folder served
 
@@ -53,6 +54,7 @@ def progress_page():
         ("Running now", "game server\n" + ("video render in progress" if rendering else "no render running")),
         ("Done (commits)", run("git", "log", "-12", "--format=%ad  %s", "--date=format:%d %b %H:%M")),
         ("Uncommitted changes", run("git", "status", "--short") or "none"),
+        ("Next version (try it at /next/)", run("git", "-C", NEXT_DIR, "log", "-8", "--format=%ad  %s", "--date=format:%d %b %H:%M", "main..HEAD") or "none"),
         ("Failed renders", "\n".join(l for l in renders if " FAILED " in l) or "none logged"),
         ("Renders", "\n".join(reversed(renders)) or "none logged yet"),
         ("Files", "\n".join(files)),
@@ -65,7 +67,7 @@ def progress_page():
         "<style>body{font:15px -apple-system,sans-serif;margin:16px;background:#0f172a;color:#e2e8f0}"
         "pre{white-space:pre-wrap;word-break:break-word;background:#1e293b;padding:10px;border-radius:8px;font-size:12px}"
         "h2{font-size:15px}a{color:#38bdf8}</style>"
-        f'<h1>Isoshards Mini</h1><p><a href="../">Play</a> · <a href="../video.html">Video</a> · updated {when(time.time())}</p>'
+        f'<h1>Isoshards Mini</h1><p><a href="../">Play</a> · <a href="../next/">Next version</a> · <a href="../video.html">Video</a> · updated {when(time.time())}</p>'
         + body
     )
 
@@ -89,6 +91,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             return io.BytesIO(data)
+        self.directory = BASE_DIR
+        if path == "/next":
+            self.send_response(301)
+            self.send_header("Location", "next/")
+            self.end_headers()
+            return None
+        if path.startswith("/next/") and os.path.isdir(NEXT_DIR):
+            self.directory = NEXT_DIR
+            path, self.path = path[5:], self.path[5:]
         if path not in PUBLIC and not PAGE_FILE.fullmatch(path):
             self.send_error(404)
             return None
