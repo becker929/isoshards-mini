@@ -2,7 +2,7 @@
 
 A small isometric life-support game, drawn in marker (`index.html` and `page/`, with its rules in `sim_wasm.js`), with a gameplay film made from the real game (`render_video.py`) and a page to watch or save it (`video.html`).
 
-**Play it:** https://anthonybecker.me/isoshards-mini/
+This is the engine behind **Honeycluster**. **Play it:** https://anthonybecker.me/honeycluster/
 
 Or download the repo and open `index.html` in a browser. Nothing to install.
 
