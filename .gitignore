@@ -1,0 +1,6 @@
+__pycache__/
+*.log
+gameplay.mp4
+.DS_Store
+target/
+local/

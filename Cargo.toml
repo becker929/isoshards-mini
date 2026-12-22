@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/isoshards-sim",
+    "crates/isoshards-wasm",
+    "isoshards-eval",
+]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

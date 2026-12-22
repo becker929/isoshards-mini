@@ -1,0 +1,12 @@
+[package]
+name = "isoshards-sim"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "isoshards_sim"
+path = "src/lib.rs"
+
+[features]
+default = []
+events = []

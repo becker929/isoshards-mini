@@ -1,0 +1,15 @@
+[package]
+name = "isoshards-eval"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "isoshards_eval"
+path = "src/lib.rs"
+
+[[bin]]
+name = "isoshards-eval"
+path = "src/main.rs"
+
+[dependencies]
+isoshards-sim = { path = "../crates/isoshards-sim" }

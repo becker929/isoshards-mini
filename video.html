@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Isoshards Mini — Gameplay Video</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: #fbf6ea;
+      color: #2b2a33;
+      font-family: "Marker Felt", "Chalkboard SE", "Comic Sans MS", cursive;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+      gap: 14px;
+    }
+    video {
+      width: auto;
+      max-width: 100%;
+      max-height: 76vh;
+      border: 2.5px solid #2b2a33;
+      border-radius: 14px;
+      background: #fffdf6;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+      max-width: 720px;
+    }
+    .btn {
+      appearance: none;
+      border: 2.5px solid #2b2a33;
+      border-radius: 255px 18px 225px 16px / 16px 225px 18px 255px;
+      padding: 13px 20px;
+      font-size: 17px;
+      font-weight: 400;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #fbdf8b;
+      color: #2b2a33;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn.sec {
+      background: #fffdf6;
+    }
+    .btn.hidden { display: none; }
+    .note {
+      font-size: 15px;
+      color: #5d5b69;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <video id="vid" src="gameplay.mp4" controls autoplay loop muted playsinline></video>
+
+  <div class="actions">
+    <button class="btn" id="btn-dl" type="button">Download MP4</button>
+    <button class="btn sec hidden" id="btn-share" type="button">Save to Photos / Share</button>
+    <a class="btn sec" href="gameplay.mp4" download="isoshards-gameplay.mp4">Direct Link</a>
+  </div>
+
+  <div class="note" id="status">Tap Download MP4 to save to iOS Files (then Share &rarr; Save Video for Photos).</div>
+
+  <script>
+    (() => {
+      const FILE_URL = 'gameplay.mp4';
+      const FILE_NAME = 'isoshards-gameplay.mp4';
+      const btnDl = document.getElementById('btn-dl');
+      const btnShare = document.getElementById('btn-share');
+      const status = document.getElementById('status');
+
+      if (navigator.share && navigator.canShare) {
+        btnShare.classList.remove('hidden');
+      }
+
+      btnDl.addEventListener('click', async () => {
+        btnDl.disabled = true;
+        status.textContent = 'Preparing download...';
+        try {
+          const res = await fetch(FILE_URL, { cache: 'no-store' });
+          const buf = await res.arrayBuffer();
+          // application/octet-stream forces iOS Safari to show the Download prompt instead of opening QuickTime
+          const blob = new Blob([buf], { type: 'application/octet-stream' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = FILE_NAME;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+          status.textContent = 'Download triggered — check Safari Downloads / Files.';
+        } catch (err) {
+          status.textContent = 'Download failed — try Direct Link.';
+        } finally {
+          btnDl.disabled = false;
+        }
+      });
+
+      btnShare.addEventListener('click', async () => {
+        btnShare.disabled = true;
+        try {
+          const res = await fetch(FILE_URL, { cache: 'no-store' });
+          const blob = await res.blob();
+          const file = new File([blob], FILE_NAME, { type: 'video/mp4' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: 'Isoshards Gameplay' });
+          } else {
+            status.textContent = 'Use Download MP4 instead.';
+          }
+        } catch (err) {
+          if (err && err.name !== 'AbortError') status.textContent = 'Use Download MP4 instead.';
+        } finally {
+          btnShare.disabled = false;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
