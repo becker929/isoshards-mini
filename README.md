@@ -2,7 +2,9 @@
 
 A small isometric life-support game, drawn in marker (`index.html` and `page/`, with its rules in `sim_wasm.js`), with a gameplay film made from the real game (`render_video.py`) and a page to watch or save it (`video.html`).
 
-**To play:** download the repo and open `index.html` in a browser. Nothing to install.
+**Play it:** https://anthonybecker.me/isoshards-mini/
+
+Or download the repo and open `index.html` in a browser. Nothing to install.
 
 ## How it plays
 Keep the crew alive, open up the land around you, and light the beacon.
