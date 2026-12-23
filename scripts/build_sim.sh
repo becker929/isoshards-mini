@@ -34,7 +34,7 @@ with open(out_path, "w", encoding="utf-8") as f:
 print(f"      Wrote {out_path} ({len(js)} bytes)")
 PY
 
-echo "[4/4] Running workspace parity tests (12/12 rules_trace.json) + Node.js WASM smoke test..."
+echo "[4/4] Running the tests (12 reference games in rules_trace.txt) + Node.js WASM smoke test..."
 cargo test --release --workspace --quiet
 if command -v node >/dev/null 2>&1; then
   for f in sim_wasm.js page/*.js; do node --check "$f"; done
@@ -42,7 +42,7 @@ if command -v node >/dev/null 2>&1; then
     const { loadIsoshardsWasmSimSync } = require("./sim_wasm.js");
     const sim = loadIsoshardsWasmSimSync();
     sim.init(42);
-    sim.fastForwardIntro(0.05);
+    while (!sim.readState().introDone) sim.step(0.05);
     let st = sim.readState();
     if (!st.introDone || st.machines.length !== 5 || st.crew.length !== 1) {
       throw new Error("Intro state mismatch: " + JSON.stringify({ introDone: st.introDone, m: st.machines.length, c: st.crew.length }));
@@ -63,9 +63,12 @@ if command -v node >/dev/null 2>&1; then
     if (!page.includes("wasmSim.")) throw new Error("page/ never calls the rules: is this check looking in the right place?");
     const gone = [...new Set([...page.matchAll(/wasmSim\.(\w+)\(/g)].map((m) => m[1]))].filter((k) => typeof sim[k] !== "function");
     if (gone.length) throw new Error("page/ calls missing bridge methods: " + gone.join(", "));
-    // Assign Maya (ci=0) to east solar and build a battery on far
-    if (!sim.assignCrew(0, "east")) throw new Error("assignCrew failed");
-    if (!sim.build("far", "battery")) throw new Error("build battery failed");
+    // Put Maya (ci=0) on the panels, send someone to look around, and build a battery
+    const taken = st.machines.map((m) => m.id);
+    const free = sim.world.slots.find((s) => s.region === 0 && s.plot && !taken.includes(s.id)).id;
+    if (!sim.assignCrew(0, st.machines.find((m) => m.type === "solar").id)) throw new Error("assignCrew failed");
+    if (!sim.lookAt(sim.world.regions.findIndex((_, i) => sim.canLook(i)))) throw new Error("lookAt failed");
+    if (!sim.build(free, "battery")) throw new Error("build battery failed");
     for (let i = 0; i < 100; i++) { sim.step(0.05, -1); sim.drainUiEvents(); }
 
     // Exact save/load roundtrip via base64
@@ -81,6 +84,41 @@ if command -v node >/dev/null 2>&1; then
       if (a[k] !== b[k]) throw new Error(`Save/load mismatch on ${k}: ${a[k]} !== ${b[k]}`);
     }
     console.log(`      Node.js WASM smoke + save/load roundtrip OK (day=${a.day}, machines=${a.machines.length}, crew=${a.crew.length}, save=${b64.length} b64 chars)`);
+
+    // Games played by dice in WebAssembly, at uneven frame rates, closed and opened again half way.
+    // The native program must replay each of them exactly.
+    fs.rmSync("target/tapes", { recursive: true, force: true });
+    fs.mkdirSync("target/tapes", { recursive: true });
+    for (let seed = 1; seed <= 8; seed++) {
+      let roll = seed * 7919;
+      const dice = (n) => { roll = (Math.imul(roll, 1103515245) + 12345) >>> 0; return Math.floor(roll / 4294967296 * n); };
+      let g = loadIsoshardsWasmSimSync(), held = -1;
+      g.init(seed * 1234567);
+      const rule = g.rules, types = Object.keys(rule.types);
+      for (let frame = 1; frame < 60000; frame++) {
+        g.step([1 / 120, 1 / 60, 0.0173, 0.05][dice(4)], held);
+        g.drainUiEvents();
+        if (frame % 20) continue;
+        const s = g.readState();
+        if (s.gameOver) break;
+        if (s.hold) g.keepGoing();
+        const spot = g.world.slots[dice(63)].id;
+        [() => g.build(spot, types[dice(types.length)]), () => g.lookAt(dice(9)), () => g.buyLand(dice(9)), () => g.upgradeSlot(spot), () => g.tuneSlot(spot),
+          () => { const m = s.machines.filter((m) => m.condition < 50 || m.telegraph > 0)[0]; if (m) g.assignCrew(dice(3), m.id); },
+          () => { if (s.ship) { s.ship.cargo.forEach((c) => g.takeCargo(c.id)); g.takeCrew(0); g.takeDeal(0); } },
+          () => { if (s.drops[0]) g.takeDrop(s.drops[0].dropId); }, () => { if (s.ideaPool[0]) g.takeIdea(s.ideaPool[0]); },
+          () => g.petCat(), () => { held = held < 0 && s.crew.length ? s.crew[0].nameId : -1; }, () => g.sendHome(dice(3))][dice(12)]();
+        if (frame === 6000) {
+          const save = g.exportSaveB64(), tape = g.exportTapeB64();
+          g = loadIsoshardsWasmSimSync();
+          g.init(99);
+          if (!g.importSaveB64(save) || !g.resumeTapeB64(tape)) throw new Error("the recording did not go on after loading");
+          held = -1;
+        }
+      }
+      fs.writeFileSync(`target/tapes/${seed}.json`, JSON.stringify({ id: "dice" + seed, rules: rule.id, tape: g.exportTapeB64() }));
+    }
   '
+  ./target/release/isoshards-eval --replay target/tapes
 fi
 echo "Done."

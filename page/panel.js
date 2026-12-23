@@ -5,18 +5,21 @@ function loadBestDay() {
   try { return Math.max(1, parseInt(localStorage.getItem(BEST_KEY) || '1', 10) || 1); } catch { return 1; }
 }
 // The whole base is plain data, so a run survives closing the page
-const SAVE_KEY = 'isoshards_mini_save_v4';
+const SAVE_KEY = 'isoshards_mini_save_v5';
 function saveGame() {
   if (FILM || !state || !state.introDone || state.crew.length < 3 || state.gameOver) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 4, wasm: wasmSim.exportSaveB64() })); } catch {}
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 5, wasm: wasmSim.exportSaveB64(), tape: wasmSim.exportTapeB64(), id: gameId, rules: RULES.id })); } catch {}
 }
 function dropSave() { if (!FILM) try { localStorage.removeItem(SAVE_KEY); } catch {} }
 function loadGame(raw = null) {
   try {
     const s = JSON.parse(raw ?? localStorage.getItem(SAVE_KEY));
-    if (!s || s.v !== 4 || typeof s.wasm !== 'string') return null;
+    if (!s || s.v !== 5 || typeof s.wasm !== 'string') return null;
     if (!wasmSim.importSaveB64(s.wasm)) return null;
+    // A recording holds for one set of rules. After a change the game goes on without one.
+    if (s.id && s.rules === RULES.id && wasmSim.resumeTapeB64(s.tape)) gameId = s.id;
     wasmSim.drainUiEvents();
+    readLand();
     syncState();
     return state.introDone && !state.gameOver ? state : null;
   } catch { return null; }
@@ -54,12 +57,12 @@ Object.assign(host, {
   sound: (name) => SFX[name](),
   say: (...a) => say(...a),
   later: (...a) => later(...a),
-  day: (d) => { if (d > bestDay) { bestDay = d; saveBestDay(d); } },
+  day: (d) => { shareGame(); if (d > bestDay) { bestDay = d; saveBestDay(d); } },
   shift: () => saveGame(),
   died: (c) => { if (selectedCrewId === c.id) selectedCrewId = null; },
   low: () => { if (simSpeed > 1) setSimSpeed(1); },
-  won: () => showWin(),
-  over: () => { dropSave(); showGameOver(); },
+  won: () => { shareGame(); showWin(); },
+  over: () => { dropSave(); shareGame(); showGameOver(); },
 });
 
 const elToast = $('toast'), elSheet = $('sheet'), elParts = $('parts');
@@ -88,7 +91,7 @@ function pop(e, text, color = INK, secs = 1.9) {
 function anchorOf(e) {
   if (e.kind === 'crew') { const c = getCrew(e.id); return c && [projectX(c.x, c.z), projectY(c.x, 0, c.z) - 54 * M.crewS]; }
   if (e.kind === 'mach') { const m = getMachine(e.id); return m && [projectX(m.x, m.z), projectY(m.x, MACHINE_TOP[m.type], m.z) - (troubled(m) ? 32 : 12)]; }
-  if (e.kind === 'land') { const l = landOf(e.id); return [projectX(l.x, l.z), projectY(l.x, 1.2, l.z)]; }
+  if (e.kind === 'land') { const l = regionOf(e.id); return [projectX(l.x, l.z), projectY(l.x, 1.2, l.z)]; }
   if (e.kind === 'drop') { const d = state.drops.find((o) => o.id === e.id); return d && [projectX(d.x, d.z), projectY(d.x, 1, d.z)]; }
   if (e.kind === 'cat') { const c = state.cat; return c && [projectX(c.x, c.z), projectY(c.x, 0, c.z) - 26 * M.crewS]; }
   if (e.kind === 'pad') { const p = slotOf(e.id); return [projectX(p.x, p.z), projectY(p.x, 0.9, p.z)]; }
@@ -102,13 +105,15 @@ function nameTag(e) {
     const m = getMachine(e.id);
     return pop(e, !needsCrew(m) || m.buildLeft ? m.name : `${m.name} ${Math.round(m.condition)}%`, TEXT_HUE[m.kind]);
   }
-  if (e.kind === 'land') return pop(e, landOf(e.id).name, INK);
+  if (e.kind === 'land') { const r = regionOf(e.id); return pop(e, seen(r) ? r.name : canLook(r) || scoutOf(r) ? 'New ground' : 'Too far for now', INK); }
   if (e.kind === 'cat') return pop(e, state.cat.name, TEXT_HUE.pwr);
   pop(e, e.kind === 'pad' ? 'Empty plot' : `${state.parts} parts`, INK);
 }
 
 function hitTest(sx, sy) {
   updateMetrics();
+  const far = sheet ? null : farTrouble().find((o) => Math.hypot(sx - o.x, sy - o.y) < 28);
+  if (far) return { kind: 'far', id: far.m.id };
   let best = null, bestScore = 1;
   const test = (kind, id, x, y, r, bias = 1) => {
     const score = Math.hypot(sx - x, sy - y) / r * bias;
@@ -126,8 +131,8 @@ function hitTest(sx, sy) {
   // Land is big, so it only answers when nothing smaller was hit
   if (!best && state.introDone) {
     const [gx, gz] = groundAt(sx, sy);
-    const l = LANDS.find((o) => gx > o.box[0] && gx < o.box[2] && gz > o.box[1] && gz < o.box[3]);
-    if (l && landsOpen() >= (l.needs || 0) && !landOpen(l.id)) best = { kind: 'land', id: l.id };
+    const r = regionAt(gx, gz);
+    if (r && !regionOpen(r)) best = { kind: 'land', id: r.id };
   }
   return best;
 }
@@ -156,8 +161,9 @@ function tapEntity(e) {
     if (c && c.alive && !m.buildLeft && (needsCrew(m) || m.kind === 'hab')) assignCrewToMachine(c, m); else SFX.tap();
     return;
   }
+  const scout = e.kind === 'land' && selectedCrewId && getCrew(selectedCrewId);
   selectedCrewId = null;
-  SFX.tap();
+  if (!scout || !sendToLook(regionOf(e.id), scout)) SFX.tap();
 }
 
 let lastTap = null;
@@ -171,6 +177,8 @@ function handleTap(sx, sy, t) {
     return;
   }
   const e = hitTest(sx, sy);
+  // The crew member you picked stays picked on the way there
+  if (e && e.kind === 'far') { lastTap = null; SFX.tap(); const m = getMachine(e.id); lookAt(m.x, m.z); return; }
   lastTap = { t, x: sx, y: sy, e };
   if (!e) { selectedCrewId = null; closeSheet(); return; }
   tapEntity(e);
@@ -188,6 +196,7 @@ const moodMeter = () => ['Mood', state.mood, HUE.home];
 function doing(c) {
   const m = c.targetId && getMachine(c.targetId);
   const at = m ? 'the ' + m.name.toLowerCase() : '';
+  if (c.look) return c.state === 'look' ? 'Looking around.' : 'Off to look at new ground.';
   return c.state === 'walking' ? `Walking to ${at}.` : c.state === 'service' ? `Fixing ${at}.`
     : c.state === 'overdrive' ? `Running ${at} at full speed.` : c.state === 'rest' ? 'Resting.' : 'Free.';
 }
@@ -218,13 +227,18 @@ function describe(e) {
     };
   }
   if (e.kind === 'land') {
-    const l = landOf(e.id), own = ownLand(l.id);
-    if (own && !own.buildLeft) return null;
-    if (own) return { title: l.name, color: LAND_HUE[l.id], line: sites().indexOf(own) < builders().length ? `Open in ${shiftsWord(whole(own.buildLeft))}.` : 'Waiting for the builder.', meters: [['Built', workDone(own) * 100, HUE.star]], acts: [] };
-    const cost = landCost(l), special = Object.keys(TYPES).find((id) => TYPES[id].land === l.id);
+    const l = regionOf(e.id), own = ownLand(l.id);
+    if (regionOpen(l)) return null;
+    if (!seen(l)) {
+      const c = scoutOf(l);
+      if (!c && !canLook(l)) return null;
+      return { title: 'New ground', color: HUE.grey, line: c ? `${c.name} is having a look.` : 'Nobody has been here yet.', meters: [], acts: c ? [] : [['Send someone to look', () => { sendToLook(l); closeSheet(); }, true]] };
+    }
+    if (own) return { title: l.name, color: LAND_HUE[l.land], line: sites().indexOf(own) < builders().length ? `Open in ${shiftsWord(whole(own.buildLeft))}.` : 'Waiting for the builder.', meters: [['Built', workDone(own) * 100, HUE.star]], acts: [] };
+    const cost = landCost(l), special = Object.keys(TYPES).find((id) => TYPES[id].land === l.land), art = special ? machineThumb(special) : thumb('plain', () => landArt('plain', MID, MID, 1000, 0));
     return {
-      title: l.name, color: LAND_HUE[l.id], line: `${l.line} ${l.at.length > 1 ? `Room for ${l.at.length} machines, and you can improve them twice.` : ''}`.trim(), meters: [],
-      cards: [{ img: machineThumb(special), name: `Open it up`, line: `You have ${count(state.parts, 'part')}.`, side: `${cost} parts`, small: shiftsWord(l.shifts), color: LAND_HUE[l.id], off: state.parts < cost, go: () => { if (buyLand(l.id)) { closeSheet(); lookAt(l.x * 0.7 + MID * 0.3, l.z * 0.7 + MID * 0.3, Math.min(camZoom, homeZoom() * 0.85)); } } }],
+      title: l.name, color: LAND_HUE[l.land], line: `${l.line}${l.at.length > 1 ? ` Room for ${l.at.length} machines.` : ''}`, meters: [],
+      cards: [{ img: art, name: 'Open it up', line: `You have ${count(state.parts, 'part')}.`, side: `${cost} parts`, small: shiftsWord(l.shifts), color: LAND_HUE[l.land], off: state.parts < cost, go: () => { if (buyLand(l.n)) { closeSheet(); lookAt(l.x, l.z, camZoom); } } }],
       acts: [],
     };
   }
@@ -232,17 +246,18 @@ function describe(e) {
     const s = shiftsUntil(SUPPLY_AT), c = shiftsUntil(CREW_AT);
     return {
       title: `Day ${state.day}, ${['morning', 'afternoon', 'night'][state.shift % DAY_SHIFTS]}`, color: HUE.star,
-      line: `Supply ship in ${shiftsWord(s)}. Crew shuttle in ${shiftsWord(c)}.${weatherLine()}`,
+      line: `${world()[0]}. ${world()[1]} Supply ship in ${shiftsWord(s)}. Crew shuttle in ${shiftsWord(c)}.${weatherLine()}`,
       meters: [...KINDS.map(stockMeter), moodMeter()], acts: [],
       goals: GOALS.filter((g) => !state.done.includes(g.id)).slice(0, 3).map((g) => [g.text, `+${g.pay}`]),
     };
   }
   if (e.kind === 'menu') {
     return {
-      title: 'Paused', color: HUE.star, line: `Best run: day ${bestDay}. Your base is saved every shift.`, meters: [],
+      title: 'Paused', color: HUE.star, line: `Best run: day ${bestDay}. Your base is saved every shift.${GAMES_URL ? ' Shared games help make this one better: your moves, never who you are.' : ''}`, meters: [],
       acts: [
         ['Keep playing', closeSheet, true],
         [sfxEnabled ? 'Sound off' : 'Sound on', () => { setAudioEnabled(!sfxEnabled); if (sfxEnabled) { unlockAudio(); SFX.tap(); } }],
+        ...(GAMES_URL ? [[sharing ? 'Share my games: yes' : 'Share my games: no', () => setSharing(!sharing)]] : []),
         ['Turn view', () => { camTargetYaw += Math.PI * 0.5; }],
         ['See it all', () => { closeSheet(); wholeBase(); }],
         [confirmTap === 'reset' ? 'Really start over?' : 'Start over', () => { if (confirmTap === 'reset') resetGame(); else confirmTap = 'reset'; }],
@@ -283,16 +298,17 @@ function describe(e) {
     if (m.type === 'beacon') {
       const more = !m.next && betterOf(m);
       return {
-        title: m.name, color: HUE.home, line: m.stage >= BEACON_STAGES ? 'It shines. Home can see you.' : `Step ${m.stage} of ${BEACON_STAGES} is done. ${t.line}`,
-        meters: [['Beacon', (m.stage + (m.next ? workDone(m) : 0)) / BEACON_STAGES * 100, HUE.star]],
-        acts: more ? [[`Next step, ${upgradeCost(m)} parts`, () => upgrade(m), true, state.parts < upgradeCost(m)]] : [],
+        title: m.name, color: HUE.home, line: state.won ? 'It shines. Home can see you.' : lighting() ? 'Keep the power on, and it keeps shining.' : canLight() ? 'Ready. It has to shine for a whole day, and it needs a lot of power. A storm is close.' : `Step ${m.stage} of ${BEACON_STAGES} is done. ${t.line}`,
+        meters: lighting() || canLight() ? [['Shining', state.light / LIGHT_SEC * 100, HUE.star], stockMeter('pwr')] : [['Beacon', (m.stage + (m.next ? workDone(m) : 0)) / BEACON_STAGES * 100, HUE.star]],
+        acts: canLight() ? [['Light it', () => { if (lightBeacon()) closeSheet(); }, true]] : more ? [[`Next step, ${upgradeCost(m)} parts`, () => upgrade(m), true, state.parts < upgradeCost(m)]] : [],
       };
     }
     const better = !m.next && TYPES[betterOf(m)];
     const swap = better ? [[`Swap, ${upgradeCost(m)} parts`, () => upgrade(m), false, state.parts < upgradeCost(m)]] : [];
     const tuneUp = !m.next && canTune(m) ? [[`Improve, ${tuneCost(m)} parts + ${tuneOre(m)} ore`, () => tune(m), false, !canPayTune(m)]] : [];
+    const beside = [...new Set(linksAt(m.id, m.type).filter((l) => !l.out).map((l) => LINK_WORDS[l.why](TYPES[getMachine(l.other).type].name)))].map((s) => ' ' + s).join('');
     const own = KINDS.includes(m.kind) ? [stockMeter(m.kind)] : m.kind === 'home' ? [moodMeter()] : [];
-    if (t.passive) return { title: m.name, color: HUE[m.kind], line: `${t.line}${better ? ` You can swap it for ${an(better.name)}.` : ''}${idle}`, meters: [...own, ...(m.next ? [[TYPES[m.next.type].name, workDone(m) * 100, HUE.star]] : [])], acts: [...swap, gone] };
+    if (t.passive) return { title: m.name, color: HUE[m.kind], line: `${t.line}${better ? ` You can swap it for ${an(better.name)}.` : ''}${beside}${idle}`, meters: [...own, ...(m.next ? [[TYPES[m.next.type].name, workDone(m) * 100, HUE.star]] : [])], acts: [...swap, gone] };
     const w = workerOn(m), c = w ? null : bestCrewFor(m);
     const meters = [['Condition', m.condition, HUE[m.kind]]];
     if (m.next) meters.push([m.next.tune ? 'Better' : TYPES[m.next.type].name, workDone(m) * 100, HUE.star]);
@@ -301,12 +317,12 @@ function describe(e) {
     if (t.dig || t.shop) meters.push(['Ore', state.ore / 60 * 100, '#b08a6a']);
     meters.push(...own);
     return {
-      title: m.tune > 1 ? `${m.name}, improved${m.tune > 2 ? ' twice' : ''}` : m.name, color: HUE[m.kind], line: better ? `${t.line} You can swap it for ${an(better.name)}. It keeps running until then.` : `${t.line}${w ? ` ${w.name} is on it.` : ''}${idle}`, meters,
+      title: m.tune > 1 ? `${m.name}, improved${m.tune > 2 ? ' twice' : ''}` : m.name, color: HUE[m.kind], line: better ? `${t.line} You can swap it for ${an(better.name)}. It keeps running until then.${beside}` : `${t.line}${w ? ` ${w.name} is on it.` : ''}${beside}${idle}`, meters,
       acts: [...(c ? [[`Send ${c.name}`, () => assignCrewToMachine(c, m), true]] : []), ...swap, ...tuneUp, gone],
     };
   }
   if (e.kind === 'pad') {
-    if (getMachine(e.id) || (slotOf(e.id).land && !landOpen(slotOf(e.id).land))) return null;
+    if (getMachine(e.id) || !regionOpen(regionOf(slotOf(e.id).region))) return null;
     const kinds = Object.keys(OPTIONS).filter((k) => OPTIONS[k].some((id) => allowed(id, e.id)));
     if (kinds.length === 1) e.need = kinds[0];
     if (!e.need) {
@@ -322,10 +338,11 @@ function describe(e) {
       line: queue ? `You have ${state.parts} parts. The builder is busy, so this will wait.` : `You have ${state.parts} parts.`,
       meters: [],
       cards: list.map((id) => {
-        const t = TYPES[id];
-        return { img: machineThumb(id), name: t.name, line: t.line, side: `${t.cost} parts`, small: shiftsWord(t.shifts), color: HUE[t.kind], off: state.parts < t.cost, go: () => { if (build(e.id, id)) closeSheet(); } };
+        const t = TYPES[id], sum = linksAt(e.id, id).reduce((n, l) => n + l.gain + l.mood / 40, 0), picked = e.pick === id;
+        // The first tap sketches it on the plot, with lines to its neighbors. The second one pays.
+        return { img: machineThumb(id), name: t.name, line: t.line, mark: sum > 0.01 ? 'good' : sum < -0.01 ? 'bad' : '', picked, side: picked && state.parts >= t.cost ? 'Build it' : `${t.cost} parts`, small: shiftsWord(t.shifts), color: HUE[t.kind], poor: state.parts < t.cost, go: () => { if (!picked) e.pick = id; else if (build(e.id, id)) closeSheet(); } };
       }),
-      acts: kinds.length > 1 ? [['Back', () => { e.need = null; }]] : [],
+      acts: kinds.length > 1 ? [['Back', () => { e.need = e.pick = null; }]] : [],
     };
   }
   if (e.kind === 'ship') {
@@ -368,9 +385,9 @@ function openSheet(e) {
 }
 // Slide the field up if the sheet would cover what was tapped
 function liftField() {
-  const m = sheet.kind === 'mach' ? getMachine(sheet.id) : sheet.kind === 'crew' ? getCrew(sheet.id) : sheet.kind === 'pad' ? slotOf(sheet.id) : sheet.kind === 'land' ? landOf(sheet.id) : null;
+  const m = sheet.kind === 'mach' ? getMachine(sheet.id) : sheet.kind === 'crew' ? getCrew(sheet.id) : sheet.kind === 'pad' ? slotOf(sheet.id) : sheet.kind === 'land' ? regionOf(sheet.id) : null;
   updateMetrics();
-  camLiftTarget = m ? Math.max(0, projectY(m.x, 0, m.z) + camLift + 60 - (vh - elSheet.offsetHeight)) : 0;
+  camLiftTarget = m ? Math.max(0, projectY(m.x, 0, m.z) + camLift + (sheet.kind === 'pad' ? 60 + M.tileH * 2.4 : 60) - (vh - elSheet.offsetHeight)) : 0;
 }
 function closeSheet() {
   sheet = null;
@@ -386,6 +403,10 @@ function setBar(el, value) {
 }
 function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
 
+const LINK_ART = {
+  good: '<svg class="link good" viewBox="0 0 20 20" role="img" aria-label="Helps here"><path d="M10 17V4M4.500 9.500 10 3.500l5.500 6"/></svg>',
+  bad: '<svg class="link bad" viewBox="0 0 20 20" role="img" aria-label="Bothers here"><path d="M10 3v13M4.500 10.500 10 16.500l5.500-6"/></svg>',
+};
 const NEED_ART = {
   work: '<svg viewBox="0 0 24 24"><path d="M14.500 6.500a4.500 4.500 0 0 1 5.600-3l-2.700 2.900.6 2.200 2.300.5 2.600-2.600a4.600 4.600 0 0 1-6.400 5L7.500 20.500a2.300 2.300 0 0 1-3.600-3L13 9.600"/></svg>',
   home: '<svg viewBox="0 0 24 24"><path d="M8.500 10.500a3.300 3.300 0 1 0-.2 0M3 20c0-5 2-7 5.500-7s5.500 2 5.500 7M16 10.300a2.700 2.700 0 1 0-1-5M16.500 13c3 0 4.700 2 4.700 6"/></svg>',
@@ -395,10 +416,12 @@ function refreshSheet() {
   const d = describe(sheet);
   if (!d) { closeSheet(); return; }
   const cards = d.cards || [];
-  const key = [sheet.kind, d.title, d.meters.map((m) => m[0]), d.acts.map((a) => a[0] + !!a[3]), cards.map((c) => (c.need || c.name) + !!c.off), (d.goals || []).join()].join('|');
+  const key = [sheet.kind, d.title, d.meters.map((m) => m[0]), d.acts.map((a) => a[0] + !!a[3]), cards.map((c) => (c.need || c.name) + !!c.off + !!c.poor + !!c.picked + (c.mark || '')), (d.goals || []).join()].join('|');
   if (key !== sheetKey) {
     sheetKey = key;
     elSheet.style.setProperty('--c', d.color);
+    const listTop = (elSheet.querySelector('.cards') || {}).scrollTop || 0, sameList = elSheet.dataset.title === d.title;
+    elSheet.dataset.title = d.title;
     elSheet.replaceChildren();
     const add = (tag, cls, text, to = elSheet) => {
       const n = document.createElement(tag);
@@ -421,9 +444,10 @@ function refreshSheet() {
     if (cards.length) {
       const box = add('div', cards[0].need ? 'needs' : 'cards');
       cards.forEach((c, i) => {
-        const b = add('button', 'card', '', box);
+        const b = add('button', c.picked ? 'card picked' : 'card', '', box);
         b.type = 'button';
         b.disabled = !!c.off;
+        b.classList.toggle('poor', !!c.poor);
         b.style.setProperty('--c', c.color);
         if (c.need) {
           b.insertAdjacentHTML('beforeend', NEED_ART[c.need] || document.querySelector('#s-' + c.need + ' svg').outerHTML);
@@ -434,7 +458,8 @@ function refreshSheet() {
           im.src = c.img;
           im.alt = '';
           const t = add('span', 'what', '', b);
-          add('strong', '', c.name, t);
+          const s = add('strong', '', c.name, t);
+          if (c.mark) s.insertAdjacentHTML('beforeend', LINK_ART[c.mark]);
           add('span', '', c.line, t);
           if (c.side) { const s = add('span', 'cost', '', b); add('strong', '', c.side, s); if (c.small) add('span', '', c.small, s); }
         }
@@ -444,6 +469,7 @@ function refreshSheet() {
     const list = elSheet.querySelector('.cards');
     if (list) {
       const more = () => list.classList.toggle('more', list.scrollTop + list.clientHeight < list.scrollHeight - 6);
+      if (sameList) list.scrollTop = listTop;
       list.onscroll = more;
       more();
     }

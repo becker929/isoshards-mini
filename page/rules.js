@@ -3,14 +3,14 @@
 // Water is a loop, power is a stream, food comes in harvests, parts come by ship.
 // Ore is dug up and turned into parts. Ideas unlock machines and habits. Mood speeds the work.
 // Time: shift < day (3 shifts, last one night) < supply ship (2 days) < crew shuttle (4 days)
-// Land: six pieces around the deck, each good for something. Buy one, then wait for it.
+// Land: one finite piece, different every game. Look at ground next to yours, then open it: the builder draws the grid.
+// Neighbors: some machines help or bother the ones beside them.
 // The rules and every number live in crates/isoshards-sim. This page adds words, drawings and touch.
 
 const W = window.IsoshardsWasm;
 const wasmSim = W.loadIsoshardsWasmSimSync();
 const RULES = wasmSim.rules;
-const GRID_SIZE = 19;
-const { shiftSec: SHIFT_SEC, dayShifts: DAY_SHIFTS, cycle: CYCLE, supplyAt: SUPPLY_AT, crewAt: CREW_AT, low: LOW, beaconStages: BEACON_STAGES, levels: LEVELS, slots: ALL_SLOTS } = RULES;
+const { shiftSec: SHIFT_SEC, dayShifts: DAY_SHIFTS, cycle: CYCLE, supplyAt: SUPPLY_AT, crewAt: CREW_AT, low: LOW, beaconStages: BEACON_STAGES, levels: LEVELS, lightSec: LIGHT_SEC } = RULES;
 const toXZ = ([x, z]) => ({ x, z });
 const PARTS_POS = toXZ(RULES.partsPos), SHIP_POS = toXZ(RULES.shipPos);
 const BEST_KEY = 'isoshards_mini_best_day_v2';
@@ -52,31 +52,87 @@ const TYPE_LINES = {
   lounge: 'Music and a sofa. Happy crew work faster.',
   clinic: 'Heals twice as fast and clears up colds.',
   school: 'Crew get better at their work twice as fast.',
-  beacon: 'Finish it, and home can see you.',
+  beacon: 'Finish it and light it, and home can see you.',
 };
 for (const id in TYPES) TYPES[id].line = TYPE_LINES[id];
 const OPTIONS = { pwr: [], h2o: [], o2: [], bio: [], work: [], home: [] };
 for (const id in TYPES) if (TYPES[id].cost) OPTIONS[TYPES[id].kind].push(id);
 const KINDS = ['pwr', 'h2o', 'o2', 'bio'];
-const SLOTS = ALL_SLOTS.filter((s) => s.id !== 'hab'); // every machine stands on one of these
 
-// art: where its own little drawing goes
 const LAND_WORDS = {
-  ice: { art: [-5.2, 10.6], line: 'Machines wear out slower in the cold. You can drill for new water.' },
-  meadow: { art: [11.6, 28], line: 'Food grows half again as fast. Good ground for an orchard.' },
-  ridge: { art: [10.6, -5.2], line: 'Half again as much power from sun and wind. Room for a sun tower.' },
-  crater: { art: [28, 11.8], line: 'The only place with ore. A workshop turns it into parts.' },
-  spring: { art: [27.6, 27.4], line: 'Steam makes power day and night. The warm water lifts the mood.' },
-  hill: { art: [28.4, -8.6], line: 'High enough to be seen from home. Build a beacon here.' },
+  ice: 'Machines wear out slower in the cold. You can drill for new water.',
+  meadow: 'Food grows half again as fast. Good ground for an orchard.',
+  ridge: 'Half again as much power from sun and wind. Room for a sun tower.',
+  crater: 'The only place with ore. A workshop turns it into parts.',
+  spring: 'Steam makes power day and night. The warm water lifts the mood.',
+  hill: 'High enough to be seen from home. Build a beacon here.',
+  plain: 'Nothing special, but plenty of room.',
 };
-const LANDS = RULES.lands.map((l) => ({ ...l, ...LAND_WORDS[l.id], at: SLOTS.filter((s) => s.land === l.id) }));
-for (const l of LANDS) {
-  const [a, b, c, d] = l.box;
-  l.x = (a + c) / 2; l.z = (b + d) / 2; l.rx = (c - a) / 2; l.rz = (d - b) / 2;
-  l.poly = [[a + 1.6, b], [c - 1.2, b], [c, b + 1.4], [c, d - 1.7], [c - 1.5, d], [a + 1.3, d], [a, d - 1.2], [a, b + 1.5]];
+const WORLD_WORDS = {
+  gentle: ['A gentle world', ''],
+  dim: ['A dim world', 'Weak sun, strong wind.'],
+  dry: ['A dry world', 'Water gets lost, but the nights bring dew.'],
+  stormy: ['A stormy world', 'Storms keep coming, and the wind is strong.'],
+  rocky: ['A rocky world', 'Dust wears machines out. Mines dig up more ore.'],
+  cold: ['A cold world', 'Machines need more power, but last longer.'],
+};
+// The machine named is the one doing it
+const LINK_WORDS = {
+  heat: (n) => `${n} next door keeps it warm.`, shade: (n) => `${n} next door throws a shadow on it.`, water: (n) => `${n} next door waters it.`,
+  store: (n) => `${n} next door takes what it makes.`, ore: (n) => `${n} next door brings ore straight in.`, talk: (n) => `${n} next door gives it ideas.`,
+  garden: (n) => `${n} next door is lovely to look at.`, noise: (n) => `${n} next door is noisy.`,
+};
+
+// --- this game's land -----------------------------------------
+// SLOTS: every cell that can hold a machine. REGIONS: clusters of seven cells, home first.
+let SLOTS = [], CELLS = [], REGIONS = [], COAST = [], SHORE = [];
+function readLand() {
+  const w = wasmSim.world, R = w.cell / Math.sqrt(3), key = (p) => p.map((v) => Math.round(v * 20)).join();
+  CELLS = w.slots.map((s) => ({ ...s, region: 'r' + s.region, hex: Array.from({ length: 6 }, (_, i) => [s.x + R * Math.cos((i + 0.5) * Math.PI / 3), s.z + R * Math.sin((i + 0.5) * Math.PI / 3)]) }));
+  SLOTS = CELLS.filter((s) => s.plot);
+  // Every side of every cell, and the cells that share it
+  const sides = new Map();
+  for (const c of CELLS) for (let i = 0; i < 6; i++) {
+    const a = c.hex[i], b = c.hex[(i + 1) % 6], k = key([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+    if (!sides.has(k)) sides.set(k, { a, b, cells: [] });
+    sides.get(k).cells.push(c);
+  }
+  const all = [...sides.values()];
+  // Loose sides, joined end to end into closed outlines. All of them run the same way round.
+  const loops = (list) => {
+    const from = new Map(list.map((s) => [key(s[0]), s])), out = [];
+    while (from.size) {
+      const loop = [];
+      for (let s = from.values().next().value; s && from.delete(key(s[0])); s = from.get(key(s[1]))) loop.push(s[0]);
+      out.push(loop);
+    }
+    return out;
+  };
+  REGIONS = w.regions.map((r, n) => {
+    const id = 'r' + n, terrain = RULES.lands.find((l) => l.id === r.land), cells = CELLS.filter((c) => c.region === id);
+    const edge = [];
+    for (const s of all) {
+      const mine = s.cells.filter((c) => c.region === id);
+      if (mine.length === 1) edge.push(s.cells[0] === mine[0] ? [s.a, s.b] : [s.b, s.a]);
+    }
+    return { ...terrain, id, n, land: r.land, line: LAND_WORDS[r.land], x: r.x, z: r.z, cells, wild: cells.filter((c) => !c.plot && c.id !== 'hab'), at: cells.filter((c) => c.plot),
+      near: w.regions.map((_, i) => i).filter((i) => r.near >> i & 1), poly: loops(edge)[0], inner: all.filter((s) => s.cells.length === 2 && s.cells.every((c) => c.region === id)) };
+  });
+  COAST = all.filter((s) => s.cells.length === 1).map((s) => [s.a, s.b]);
+  SHORE = loops(COAST);
 }
-const landOf = (id) => LANDS.find((l) => l.id === id);
+const regionOf = (id) => REGIONS[+id.slice(1)];
+const regionAt = (x, z) => { const c = CELLS.find((o) => Math.hypot(o.x - x, o.z - z) < wasmSim.world.cell * 0.55); return c ? regionOf(c.region) : null; };
 const slotOf = (id) => SLOTS.find((s) => s.id === id);
+const world = () => WORLD_WORDS[wasmSim.world.kind];
+const seen = (r) => (state.seen >> r.n & 1) === 1;
+const regionOpen = (r) => r.n === 0 || landOpen(r.id);
+const canLook = (r) => wasmSim.canLook(r.n);
+const canOpen = (r) => wasmSim.canOpen(r.n);
+const scoutOf = (r) => state.crew.find((c) => c.alive && c.look === r.id) || null;
+const linksAt = (slotId, type) => wasmSim.links(slotId, type);
+const canLight = () => wasmSim.canLight();
+const lighting = () => state.light > 0 && !state.won;
 const INTRO = [
   'Crew rest in the habitat',
   'Panels make power from the sun',
@@ -128,6 +184,8 @@ const WEATHER = {
 const GOAL_WORDS = {
   save: 'Save a machine from a surge',
   build: 'Build something new',
+  near: 'Put two machines that help each other side by side',
+  look: 'Send someone to look at new ground',
   land1: 'Open up new land',
   lab: 'Build a lab',
   swap: 'Finish a strong machine',
@@ -148,8 +206,8 @@ const GOAL_WORDS = {
   beacon: 'Start the beacon',
   expert: 'Have a master on the crew',
   nine: 'Have nine crew',
-  win: 'Finish the beacon',
-  land6: 'Open all six lands',
+  win: 'Light the beacon',
+  land6: 'Open six lands',
   day40: 'Reach day 40',
 };
 const GOALS = RULES.goals.map((g) => ({ ...g, text: GOAL_WORDS[g.id] }));
@@ -202,10 +260,15 @@ function flushUi() {
       else if (ia === 5) text = 'Night shift. No sun.';
       else if (ia === 6) text = `Day ${ib}`;
       else if (ia === 7) { const idea = IDEAS[ib]; text = idea.type ? `${idea.name}: now in the build menu` : idea.name; }
-      else if (ia === 8) text = `${LANDS[ib].name} is open`;
+      else if (ia === 8) text = `${RULES.lands[ib].name} is open`;
       else if (ia === 9) text = `Beacon, step ${ib} of ${BEACON_STAGES}`;
       else if (ia === 10) text = `${Object.values(TYPES)[ib].name} is better now`;
       else if (ia === 11) text = `${Object.values(TYPES)[ib].name} ready`;
+      else if (ia === 12) text = 'The beacon stands. Double tap it when you are ready.';
+      else if (ia === 13) text = 'The beacon is on. Keep it shining for a day.';
+      else if (ia === 14) text = 'The light went out. It needs power.';
+      else if (ia === 15) text = `${ib === 1 ? 'One more shift' : ib + ' more shifts'} of light`;
+      else if (ia === 16) text = `New ground: ${RULES.lands[ib].name.toLowerCase()}`;
       emit('say', text, y);
     } else if (kind === 7) {
       let text = '';
@@ -227,6 +290,7 @@ function flushUi() {
 function createGame(seed = Math.floor(Math.random() * 4294967296)) {
   wasmSim.init(seed >>> 0);
   wasmSim.drainUiEvents();
+  readLand();
   return syncState();
 }
 
@@ -259,6 +323,17 @@ function scrap(m) {
 }
 function buyLand(id) {
   const ok = wasmSim.buyLand(id);
+  if (ok) { syncState(); flushUi(); }
+  return ok;
+}
+// Without a crew member, whoever is best placed goes
+function sendToLook(r, c = null) {
+  const ok = wasmSim.lookAt(r.n, c ? c.ci : 255);
+  if (ok) { syncState(); flushUi(); }
+  return ok;
+}
+function lightBeacon() {
+  const ok = wasmSim.lightBeacon();
   if (ok) { syncState(); flushUi(); }
   return ok;
 }
@@ -361,7 +436,7 @@ const ownLand = (id) => state.lands.find((l) => l.id === id) || null;
 const landOpen = (id) => { const l = ownLand(id); return !!l && !l.buildLeft; };
 const landsOpen = () => state.lands.filter((l) => !l.buildLeft).length;
 const landCost = (l) => wasmSim.landCost(l.id);
-const plots = () => SLOTS.filter((s) => !s.land || landOpen(s.land));
+const plots = () => SLOTS.filter((s) => regionOpen(regionOf(s.region)));
 const allowed = (type, slotId) => wasmSim.allowed(type, slotId);
 const isNight = (n) => n % DAY_SHIFTS === DAY_SHIFTS - 1;
 const workerOn = (m) => state.crew.find((c) => c.alive && c.targetId === m.id && (c.state === 'walking' || c.state === 'service' || c.state === 'overdrive'));
@@ -383,3 +458,13 @@ const ideaReady = () => wasmSim.ideaReady();
 const sites = () => state.machines.concat(state.lands).filter((m) => workLeft(m) > 0).sort((a, b) => a.q - b.q);
 const builders = () => (hasRunning('dock') ? [state.bot, state.bot2] : [state.bot]);
 const windNow = () => wasmSim.windNow();
+
+// The story so far, one line for each thing worth telling
+function story() {
+  const mach = Object.values(TYPES), who = (n) => RULES.crew[n][0];
+  const words = {
+    land: (n) => `Opened the ${RULES.lands[n].name.toLowerCase().replace('open ground', 'plains')}`, joined: (n) => `${who(n)} joined`, died: (n) => `Lost ${who(n)}`,
+    storm: () => 'The first big storm', beacon: () => 'Started the beacon', lit: () => 'Lit the beacon', strong: (n) => `Finished the ${mach[n].name.toLowerCase()}`, cat: () => 'A cat moved in',
+  };
+  return wasmSim.notes().map((n) => ({ day: n.day, tale: n.tale, text: words[n.tale](n.what) }));
+}

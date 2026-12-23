@@ -53,6 +53,8 @@ pub struct Plan {
     pub rest: f64,
     /// 0 never, 1 alongside the plan, 2 before anything else
     pub beacon: u8,
+    /// Look at the neighbors before choosing a plot
+    pub near: bool,
     pub idle: bool,
     pub tend_only: bool,
     pub no_boost: bool,
@@ -65,6 +67,7 @@ impl Default for Plan {
     fn default() -> Self {
         Self {
             queue: vec![], habits: vec![], crew: 6, h2o: 55.0, bio: 50.0, rest: 70.0, beacon: 0,
+            near: true,
             idle: false, tend_only: false, no_boost: false, look: 0.4, thumbs: 2,
         }
     }
@@ -80,6 +83,7 @@ impl Plan {
 
 #[derive(Clone, Debug, Default)]
 pub struct Run {
+    pub world: &'static str,
     pub day: u32,
     pub won: u32,
     pub parts: i64,
@@ -100,13 +104,11 @@ enum Did {
     Never,
 }
 
-fn plots(g: &Game) -> impl Iterator<Item = &'static SlotSpec> + '_ {
-    SLOTS[..NUM_BUILD_SLOTS]
-        .iter()
-        .filter(|s| s.land.map_or(true, |l| g.land_open(l)))
+fn plots(g: &Game) -> impl Iterator<Item = &Slot> + '_ {
+    g.world.slots.iter().filter(|s| s.plot && g.region_open(s.region))
 }
 
-fn free_plots(g: &Game) -> impl Iterator<Item = &'static SlotSpec> + '_ {
+fn free_plots(g: &Game) -> impl Iterator<Item = &Slot> + '_ {
     plots(g).filter(|s| g.get_machine(s.id).is_none())
 }
 
@@ -233,34 +235,54 @@ fn ships(g: &mut Game, p: &Plan) {
     }
 }
 
-fn plot_for(g: &Game, ty: MachType) -> Option<u8> {
+fn plot_for(g: &Game, ty: MachType, near: bool) -> Option<u8> {
     let t = ty.spec();
     let want = t.land.or(match ty {
         MachType::Solar | MachType::Wind => Some(LandId::Ridge),
         _ if t.crop > 0.0 || t.feed > 0.0 => Some(LandId::Meadow),
         _ => None,
     });
-    let free: Vec<_> = free_plots(g).filter(|s| g.allowed(ty, s.id)).collect();
-    free.iter()
-        .find(|s| s.land == want)
-        .or_else(|| free.iter().find(|s| s.land.is_none()))
-        .or_else(|| free.first())
-        .map(|s| s.id)
+    let score = |s: &Slot| {
+        let links = if near { g.links_at(s.id, ty) } else { vec![] };
+        let good: f64 = links.iter().map(|l| l.link.gain + l.link.mood / 40.0).sum();
+        good + if want == Some(s.land) { 0.5 } else if s.land == LandId::Plain { 0.05 } else { 0.0 }
+    };
+    // The first one wins a tie
+    let mut best: Option<(u8, f64)> = None;
+    for s in free_plots(g).filter(|s| g.allowed(ty, s.id)) {
+        let v = score(s);
+        if best.map_or(true, |b| v > b.1) {
+            best = Some((s.id, v));
+        }
+    }
+    best.map(|b| b.0)
 }
 
-fn act(g: &mut Game, a: Act, log: &mut Run) -> Did {
+fn act(g: &mut Game, p: &Plan, a: Act, log: &mut Run) -> Did {
     match a {
         Act::Land(l) => {
-            if g.own_land(l).is_some() {
+            let regions = 1..REGIONS as u8;
+            if !regions.clone().any(|r| g.world.regions[r as usize].land == l && g.own_land(r).is_none()) {
                 return Did::Never;
             }
-            if g.lands_open() < l.spec().needs {
+            let open: Vec<u8> = regions.clone().filter(|&r| g.can_open(r)).collect();
+            if let Some(&r) = open.iter().find(|&&r| g.world.regions[r as usize].land == l) {
+                if !g.buy_land(r) {
+                    return Did::Wait;
+                }
+                log.lands += 1;
+                return Did::Done;
+            }
+            // Not found yet: look at everything in reach first, then open a way further out
+            if regions.clone().any(|r| g.can_look(r)) || g.crew.iter().any(|c| c.look.is_some()) {
                 return Did::Later;
             }
-            if !g.buy_land(l) {
-                return Did::Wait;
-            }
-            log.lands += 1;
+            let new = |r: u8| (g.world.regions[r as usize].near & !g.seen).count_ones();
+            let Some(&r) = open.iter().filter(|&&r| new(r) > 0).max_by_key(|&&r| new(r)) else {
+                return Did::Later;
+            };
+            log.lands += u32::from(g.buy_land(r));
+            return Did::Wait;
         }
         Act::Swap(from) => {
             let m = g
@@ -280,7 +302,7 @@ fn act(g: &mut Game, a: Act, log: &mut Run) -> Did {
             if ty.spec().one && g.machines.iter().any(|m| m.ty == ty) {
                 return Did::Never;
             }
-            let Some(slot) = plot_for(g, ty) else { return Did::Later };
+            let Some(slot) = plot_for(g, ty, p.near) else { return Did::Later };
             if !g.build(slot, ty) {
                 return Did::Wait;
             }
@@ -304,6 +326,18 @@ fn plan(g: &mut Game, p: &Plan, done: &mut [bool], log: &mut Run) {
         g.take_idea(pick);
         log.ideas += 1;
     }
+    if p.beacon > 0 && g.can_light() && g.stock_pct(Kind::Pwr) > 85.0 {
+        g.light_beacon();
+    }
+    let wants_land = p.beacon > 0 || p.queue.iter().zip(&*done).any(|(a, d)| !d && matches!(a, Act::Land(_)));
+    let unseen = (1..REGIONS as u8).find(|&r| g.can_look(r));
+    if let Some(r) = unseen.filter(|_| wants_land && !g.crew.iter().any(|c| c.look.is_some())) {
+        let free = g.best_scout(r).filter(|&c| matches!(g.crew[c].state, CrewState::Idle | CrewState::Rest) && g.crew[c].stamina > 50.0);
+        if let Some(c) = free {
+            g.look_at(c, r);
+            return;
+        }
+    }
     let jobs = g.machines.iter().filter(|m| m.work_left() > 0.0).count()
         + g.lands.iter().filter(|l| l.build_left > 0.0).count();
     if jobs >= if g.has_running(MachType::Dock) { 2 } else { 1 } {
@@ -319,7 +353,7 @@ fn plan(g: &mut Game, p: &Plan, done: &mut [bool], log: &mut Run) {
                 }
             }
             None if g.land_open(LandId::Hill) => {
-                if let Some(slot) = plot_for(g, MachType::Beacon) {
+                if let Some(slot) = plot_for(g, MachType::Beacon, p.near) {
                     g.build(slot, MachType::Beacon);
                 }
                 if p.beacon > 1 {
@@ -333,7 +367,7 @@ fn plan(g: &mut Game, p: &Plan, done: &mut [bool], log: &mut Run) {
         if done[i] {
             continue;
         }
-        match act(g, a, log) {
+        match act(g, p, a, log) {
             Did::Done => {
                 done[i] = true;
                 return;
@@ -344,8 +378,8 @@ fn plan(g: &mut Game, p: &Plan, done: &mut [bool], log: &mut Run) {
         }
     }
     // Plan finished: the hill, then better machines for whatever is scarcest
-    if p.beacon > 0 && g.lands_open() >= 3 && g.own_land(LandId::Hill).is_none() {
-        act(g, Act::Land(LandId::Hill), log);
+    if p.beacon > 0 && g.lands_open() >= 2 && !g.lands.iter().any(|l| g.world.regions[l.id as usize].land == LandId::Hill) {
+        act(g, p, Act::Land(LandId::Hill), log);
         return;
     }
     let low = *STOCK_KINDS
@@ -360,7 +394,7 @@ fn plan(g: &mut Game, p: &Plan, done: &mut [bool], log: &mut Run) {
         .min_by(|a, b| need(a.kind).total_cmp(&need(b.kind)).then(a.tune.cmp(&b.tune)))
         .copied();
     if let Some(m) = tune {
-        let full = !free_plots(g).any(|s| s.land != Some(LandId::Hill));
+        let full = !free_plots(g).any(|s| s.land != LandId::Hill);
         if g.can_pay_tune(&m) && (m.kind == low || full) {
             g.tune_slot(m.slot_id);
             *log.used.entry("tune").or_default() += 1;
@@ -374,7 +408,7 @@ fn plan(g: &mut Game, p: &Plan, done: &mut [bool], log: &mut Run) {
             Kind::O2 => MachType::Algae,
             _ => MachType::Greenhouse,
         };
-        act(g, Act::Build(ty), log);
+        act(g, p, Act::Build(ty), log);
     }
 }
 
@@ -387,7 +421,7 @@ pub fn play(p: &Plan, seed: i32, days: u32) -> Run {
         g.step_sim(DT, None);
         n += 1;
     }
-    let mut log = Run { peak: 3, ..Run::default() };
+    let mut log = Run { peak: 3, world: g.world.kind.as_str(), ..Run::default() };
     let mut done = vec![false; p.queue.len()];
     let mut t = 0.0;
     while !g.game_over && g.day <= days {
@@ -447,6 +481,7 @@ pub fn ladder() -> Vec<(&'static str, Plan)> {
         ("cheap, no land", Plan { queue: acts("B:solar B:planter B:battery"), ..base() }),
         ("strong, no land", Plan { queue: acts("B:battery U:filter U:maker B:planter U:planter U:solar B:algae"), crew: 5, ..base() }),
         ("sensible", Plan { queue: acts(SENSIBLE), crew: 7, ..base() }),
+        ("ignores neighbors", Plan { queue: acts(SENSIBLE), crew: 7, near: false, ..base() }),
         ("sensible + beacon", Plan { queue: acts(SENSIBLE), crew: 7, beacon: 1, ..base() }),
         ("land first", Plan { queue: acts("L:ice L:meadow L:ridge B:drill B:orchard B:suntower B:lab U:maker U:filter B:lounge B:battery"), crew: 5, ..base() }),
     ]
@@ -510,6 +545,14 @@ pub fn print_ladder(s: &Setup) {
         .collect();
     for ((name, _), runs) in plans.iter().zip(run_all(&plans, s)) {
         print_line(name, &runs);
+        if name == "sensible + beacon" {
+            for w in ALL_WORLDS {
+                let some: Vec<Run> = runs.iter().filter(|r| r.world == w.as_str()).cloned().collect();
+                if !some.is_empty() {
+                    print_line(&format!("  {} world", w.as_str()), &some);
+                }
+            }
+        }
     }
 }
 
@@ -533,7 +576,7 @@ impl Dice {
         // Land and swaps matter more than any one machine, so they come up more often
         match self.n(56) {
             i @ 0..=33 => Act::Build(MachType::from_u8(1 + i as u8).unwrap()),
-            i @ 34..=45 => Act::Land(ALL_LANDS[i % 6]),
+            i @ 34..=45 => Act::Land(ALL_LANDS[i % ALL_LANDS.len()]),
             i @ 46..=52 => Act::Swap(
                 [MachType::Solar, MachType::Filter, MachType::Maker, MachType::Planter, MachType::Filter, MachType::Maker, MachType::Battery][i - 46],
             ),

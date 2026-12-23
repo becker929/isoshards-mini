@@ -13,7 +13,7 @@ pub enum BotState {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SiteId {
     Machine(u8), // slot_id
-    Land(LandId),
+    Land(u8), // region
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -67,7 +67,7 @@ pub struct Machine {
     pub pz: f64,
     pub wx: f64,
     pub wz: f64,
-    pub land: Option<LandId>,
+    pub land: LandId,
     pub stage: u8,
     pub tune: u8, // 1 = base, 2 = improved once, 3 = improved twice
     pub q: u32,
@@ -80,6 +80,8 @@ pub struct Machine {
     pub build_total: f64,
     pub build_anim: f64,
     pub running: bool,
+    /// What the neighbors do for it: 1 is nothing, 1.25 a quarter more
+    pub near: f64,
     pub next: Option<NextUpgrade>,
 }
 
@@ -127,7 +129,7 @@ impl Machine {
 
 #[derive(Clone, Copy, Debug)]
 pub struct LandState {
-    pub id: LandId,
+    pub id: u8, // region
     pub x: f64,
     pub z: f64,
     pub rx: f64,
@@ -148,6 +150,7 @@ pub enum CrewState {
     Overdrive = 3,
     Rest = 4,
     Dead = 5,
+    Look = 6,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -170,6 +173,8 @@ pub struct Crew {
     pub alive: bool,
     pub state: CrewState,
     pub target_slot: Option<u8>,
+    /// The region they are off to look at
+    pub look: Option<u8>,
     pub task_time: f64,
     pub task_dur: f64,
     pub walk_phase: f64,
@@ -246,3 +251,25 @@ pub struct Cat {
     pub wait: f64,
     pub hop: f64,
 }
+
+/// What goes into the story at the end
+#[repr(u8)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tale {
+    Land = 0,  // terrain
+    Joined = 1, // crew
+    Died = 2,  // crew
+    Storm = 3,
+    Beacon = 4,
+    Lit = 5,
+    Strong = 6, // machine
+    Cat = 7,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Note {
+    pub day: u32,
+    pub tale: u8,
+    pub what: u8,
+}
+pub const MAX_NOTES: usize = 64;

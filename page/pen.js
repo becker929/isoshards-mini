@@ -16,20 +16,19 @@ const HUE = { h2o: '#3b82d6', o2: '#a08ae6', bio: '#3fa35b', pwr: '#f08a24', hab
 const TEXT_HUE = { h2o: '#1f5fae', o2: '#6247bd', bio: '#24743d', pwr: '#a85208', hab: '#b03a46', home: '#b03a46', work: '#7d5a00', crew: '#6a41b5', star: '#8a6400', bad: '#b3261e', ink: INK };
 const WORD = { h2o: 'Water', o2: 'Air', bio: 'Food', pwr: 'Power', work: 'Tools', home: 'People' };
 
-const DEFAULT_ZOOM = 1.42;
-const homeZoom = () => (vw <= 560 && vh > vw ? 1.29 : DEFAULT_ZOOM); // portrait: the whole island fits
+const homeZoom = () => (vw <= 560 && vh > vw ? 1.5 : 1.7); // the whole home cluster fits
 let selectedCrewId = null;
-let camPanX = 0, camPanY = 0, camYaw = 0, camTargetYaw = 0, camZoom = DEFAULT_ZOOM;
+let camPanX = 0, camPanY = 0, camYaw = 0, camTargetYaw = 0, camZoom = 1.5;
 let camLift = 0, camLiftTarget = 0;
 
-const MID = (GRID_SIZE - 1) * 0.5;
+const MID = 9; // the habitat stands here, whatever the land looks like
 const TALL = 1.4;
 const M = { tileW: 34, tileH: 17, cubeH: 21, cx: 0, cy: 0, cos: 1, sin: 0, crewS: 0.74, ink: 1 };
 const RENDER_ITEMS = [];
 
 function clampPan() {
   // Far enough to put any land in the middle of the screen
-  const mx = Math.max(vw * 0.72, M.tileW * 20), my = Math.max(vh * 0.72, M.tileH * 20);
+  const mx = Math.max(vw * 0.72, M.tileW * 48), my = Math.max(vh * 0.72, M.tileH * 48);
   camPanX = Math.max(-mx, Math.min(mx, camPanX));
   camPanY = Math.max(-my, Math.min(my, camPanY));
 }
@@ -50,14 +49,30 @@ function holdGround(sx, sy, change) {
 }
 let camGoal = null; // { x, z, zoom }: the camera glides there until a finger takes over
 function lookAt(x, z, zoom = camZoom) { camGoal = { x, z, zoom }; }
-// Fit everything that is yours between the calendar and the buttons
-function wholeBase() {
+// The spot and zoom that show all of the land between the calendar and the buttons
+function wholeLand(padX = 44, padY = 270) {
   updateMetrics();
-  const pts = DECK.concat(...state.lands.map((l) => landOf(l.id).poly)).map((p) => P(p[0], 0, p[1]));
+  const pts = SHORE.flat().map((p) => P(p[0], 0, p[1]));
   const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const [gx, gz] = groundAt((x0 + x1) / 2, (y0 + y1) / 2);
-  lookAt(gx, gz, zoomTo(Math.min(homeZoom(), camZoom * Math.min((vw - 20) / (x1 - x0), (vh - 270) / (y1 - y0)))));
+  const [x, z] = groundAt((x0 + x1) / 2, (y0 + y1) / 2);
+  return { x, z, zoom: Math.min(homeZoom(), camZoom * Math.min((vw - padX) / (x1 - x0), (vh - padY) / (y1 - y0))) };
+}
+// Long land lies along the long side of the screen. Both views show the front of every machine.
+function bestTurn(padX, padY) {
+  const keep = camYaw, zoomAt = (yaw) => { camYaw = yaw; return wholeLand(padX, padY).zoom; };
+  const turn = zoomAt(0) >= zoomAt(-Math.PI / 2) ? 0 : -Math.PI / 2;
+  camYaw = keep;
+  updateMetrics();
+  return turn;
+}
+function wholeBase() { camGoal = wholeLand(); }
+function jumpTo(g) {
+  camZoom = g.zoom;
+  camPanX = camPanY = 0;
+  updateMetrics();
+  camPanX = vw * 0.5 - projectX(g.x, g.z);
+  camPanY = vh * 0.5 - camLift - projectY(g.x, 0, g.z);
 }
 function stepCamera() {
   if (!camGoal) return;
@@ -71,9 +86,10 @@ function stepCamera() {
 }
 
 function resetCamera() {
-  camPanX = camPanY = camYaw = camTargetYaw = 0;
+  camPanX = camPanY = 0;
   camGoal = null;
   camZoom = homeZoom();
+  camYaw = camTargetYaw = bestTurn();
 }
 
 function updateMetrics() {

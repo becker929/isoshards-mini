@@ -5,6 +5,8 @@
 mod entities;
 mod events;
 mod game;
+mod maths;
+mod near;
 mod orders;
 mod rng;
 mod route;
@@ -13,12 +15,18 @@ mod save;
 mod stage;
 mod step;
 mod tables;
+mod tape;
 mod workers;
+mod world;
 
 pub use entities::*;
 pub use events::*;
 pub use game::*;
+pub(crate) use maths::*;
+pub use near::*;
 pub use rng::*;
-pub use route::*;
+pub(crate) use route::*;
 pub use rules_json::rules_json;
 pub use tables::*;
+pub use tape::*;
+pub use world::*;

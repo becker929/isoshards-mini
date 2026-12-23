@@ -140,15 +140,17 @@ impl Game {
                 m.bump = 1.0;
                 let (mx, mz, mkind, mty, mstage) = (m.x, m.z, m.kind, m.ty, m.stage);
                 let beacon_done = mty == MachType::Beacon && mstage >= BEACON_STAGES;
+                self.relink();
+                if mty == MachType::Beacon && mstage == 1 {
+                    self.note(Tale::Beacon, 0);
+                } else if !was_tune && mty != MachType::Beacon && mty.spec().cost >= 30.0 && !self.notes.iter().any(|n| n.tale == Tale::Strong as u8) {
+                    self.note(Tale::Strong, mty as u8);
+                }
                 self.push_ui(UI_PING, mkind as u8 as f64, 0.0, mx, 0.0, mz);
                 self.push_ui(UI_SPARKS, mkind as u8 as f64, 12.0, mx, 0.9, mz);
                 self.emit(SimEvent::Sound(Sound::Build));
                 if beacon_done {
-                    if self.won == 0 {
-                        self.won = self.day;
-                        self.hold = true;
-                        self.emit(SimEvent::Won);
-                    }
+                    self.push_ui(UI_SAY, 12.0, 0.0, 0.0, 3.4, 0.0);
                 } else if mty == MachType::Beacon && was_upgrade {
                     self.push_ui(UI_SAY, 9.0, mstage as f64, 0.0, 2.8, 0.0);
                 } else if was_tune {
@@ -171,7 +173,9 @@ impl Game {
                 self.push_ui(UI_PING, COL_STAR as f64, 0.0, lx, 0.0, lz);
                 self.push_ui(UI_SPARKS, COL_STAR as f64, 12.0, lx, 0.9, lz);
                 self.emit(SimEvent::Sound(Sound::Build));
-                self.push_ui(UI_SAY, 8.0, lid as u8 as f64, 0.0, 2.8, 0.0);
+                let land = self.world.regions[lid as usize].land;
+                self.note(Tale::Land, land as u8);
+                self.push_ui(UI_SAY, 8.0, land as u8 as f64, 0.0, 2.8, 0.0);
             }
         }
     }
@@ -217,6 +221,47 @@ impl Game {
         }
     }
 
+    #[inline]
+    fn walk_speed(&self, ci: usize, weak: f64) -> f64 {
+        3.65 * weak
+            * if self.crew[ci].trait_kind == Trait::Quick { 1.4 } else { 1.0 }
+            * if self.has_idea(IdeaId::Boots) { 1.33 } else { 1.0 }
+    }
+
+    /// Off to see new land: walk there, look around, come home and tell
+    fn step_look(&mut self, ci: usize, region: u8, weak: f64, tire: f64, dt: f64) {
+        let speed = self.walk_speed(ci, weak);
+        let r = self.world.regions[region as usize];
+        let c = &mut self.crew[ci];
+        c.stamina = (c.stamina - tire).max(0.0);
+        if c.state == CrewState::Walking {
+            c.walk_phase += dt * 11.5 * weak;
+            let (vx, vz) = if c.path_len > 0 { c.path[0] } else { (r.x, r.z + CELL * 0.5) };
+            if fly_to(&mut c.x, &mut c.z, vx, vz, speed, dt) {
+                if c.path_len > 0 {
+                    c.path.copy_within(1.., 0);
+                    c.path_len -= 1;
+                } else {
+                    c.state = CrewState::Look;
+                    c.task_time = 0.0;
+                    c.task_dur = LOOK_SEC;
+                }
+            }
+            return;
+        }
+        c.task_time += dt;
+        if c.task_time < c.task_dur {
+            return;
+        }
+        c.look = None;
+        c.state = CrewState::Idle;
+        self.seen |= 1 << region;
+        self.push_ui(UI_PING, COL_STAR as f64, 0.0, r.x, 0.0, r.z);
+        self.push_ui(UI_SAY, 16.0, r.land as u8 as f64, 0.0, 3.2, 0.0);
+        self.emit(SimEvent::Sound(Sound::Defuse));
+        self.send_home(ci);
+    }
+
     pub(crate) fn step_crew_one(&mut self, ci: usize, dt: f64) {
         if self.crew[ci].hop > 0.0 {
             self.crew[ci].hop = (self.crew[ci].hop - dt * 4.5).max(0.0);
@@ -237,20 +282,21 @@ impl Game {
             self.crew[ci].state,
             CrewState::Walking | CrewState::Service | CrewState::Overdrive
         );
-        if busy && mi_opt.is_none() {
+        let looking = self.crew[ci].look;
+        if let Some(region) = looking {
+            self.step_look(ci, region, weak, tire, dt);
+        } else if busy && mi_opt.is_none() {
             self.crew[ci].target_slot = None;
             self.crew[ci].state = CrewState::Idle;
         }
 
         match self.crew[ci].state {
+            _ if looking.is_some() => {}
             CrewState::Walking => {
                 let mi = mi_opt.unwrap();
                 let m = self.machines[mi];
                 let home = m.kind == Kind::Hab;
-                let speed = 3.65
-                    * weak
-                    * if self.crew[ci].trait_kind == Trait::Quick { 1.4 } else { 1.0 }
-                    * if self.has_idea(IdeaId::Boots) { 1.33 } else { 1.0 };
+                let speed = self.walk_speed(ci, weak);
                 let c = &mut self.crew[ci];
                 c.stamina = (c.stamina - tire).max(0.0);
                 c.walk_phase += dt * 11.5 * weak;
@@ -307,7 +353,7 @@ impl Game {
                     self.send_home(ci);
                 }
             }
-            CrewState::Idle | CrewState::Rest | CrewState::Dead => {
+            CrewState::Idle | CrewState::Rest | CrewState::Dead | CrewState::Look => {
                 let safe = self.o2 >= LOW_O2 && self.bio >= LOW_BIO && self.h2o >= LOW_H2O;
                 let rest_rate = (if safe { 9.0 } else { 3.5 })
                     * (if self.crew[ci].trait_kind == Trait::Sleeper { 1.5 } else { 1.0 })
@@ -381,6 +427,8 @@ impl Game {
         self.crew[ci].alive = false;
         self.crew[ci].state = CrewState::Dead;
         self.crew[ci].target_slot = None;
+        self.crew[ci].look = None;
+        self.note(Tale::Died, name_id);
         self.grief = (self.grief + 30.0).min(60.0);
         self.push_ui(UI_PING, COL_BAD as f64, 0.0, cx, 0.0, cz);
         self.emit(SimEvent::Sound(Sound::Death));

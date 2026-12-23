@@ -4,6 +4,7 @@ function setSimSpeed(sp) {
   simSpeed = sp;
   btnSpeed.textContent = `${sp}×`;
   btnSpeed.className = sp > 1 ? 'on' : '';
+  wasmSim.speed(sp);
 }
 
 // Speak once, when something changes. After that the drawing carries it.
@@ -19,7 +20,8 @@ function noticeChanges() {
   if (state.time > 60) ui.taughtBuild = true;
   if (sheet && sheet.kind === 'pad') ui.taughtBuild = true; // already found it
   once(ui.low, 'idea', ideaReady(), () => say('A new idea. Tap the lab.', 3.4));
-  once(ui.low, 'land', !state.lands.length && state.introDone && LANDS.some((l) => !l.needs && state.parts >= landCost(l)), () => later('You can open new land. Double tap the dotted ground.', 3.6));
+  once(ui.low, 'look', state.seen === 1 && state.introDone && state.time > 45 && REGIONS.some(canLook), () => later('What is out there? Double tap the dotted ground.', 3.6));
+  once(ui.low, 'land', !state.lands.length && REGIONS.some((r) => canOpen(r) && state.parts >= landCost(r)), () => later('You can open new land. Double tap it.', 3.6));
   if (!ui.taughtBuild && !sheet && state.introDone && state.time > 13) { ui.taughtBuild = true; say('Double tap an empty plot to build', 3.2); }
 }
 
@@ -83,10 +85,17 @@ function showWin() {
   dropSave();
   closeSheet();
   $('over-title').textContent = 'The beacon is lit!';
-  $('over-text').textContent = `Day ${state.won}. Home can see you now, and more people want to come.`;
+  $('over-text').textContent = 'Home can see you now, and more people want to come.';
   $('btn-retry').textContent = 'Keep going';
-  $('over').classList.remove('hidden');
+  showCard(`${world()[0]}, lit on day ${state.won}`);
   wholeBase();
+}
+function showCard(title) {
+  const card = postcard(title), pic = $('over-pic');
+  pic.src = card.src;
+  pic.alt = card.alt;
+  $('btn-pic').href = card.src;
+  $('over').classList.remove('hidden');
 }
 function showGameOver() {
   $('btn-retry').textContent = 'Try again';
@@ -94,11 +103,13 @@ function showGameOver() {
   closeSheet();
   $('over-title').textContent = `You made it to day ${state.day}`;
   $('over-text').textContent = `${state.deathLog[state.deathLog.length - 1] || ''}. Best run: day ${bestDay}.${state.won ? ` The beacon still shines.` : ''}`;
-  $('over').classList.remove('hidden');
+  showCard(`${world()[0]}, ${count(state.day, 'day')}`);
 }
 
 function resetGame() {
+  shareGame();
   state = createGame();
+  newGameId();
   fx = { pings: [], sparks: [], floats: [] };
   dropSave();
   ui = freshUi();
@@ -110,12 +121,18 @@ function resetGame() {
   closeSheet();
   resetCamera();
   updateHUD();
+  if (FILM) return;
+  // First the whole land, then home
+  opening = 2.6;
+  jumpTo(wholeLand());
+  say(world().join('. ').replace(/\. $/, ''), 2.6);
 }
+let opening = 0;
 
 // --- keep the browser's own gestures away ---------------------
 const prevent = (e) => e.preventDefault();
 for (const evt of ['gesturestart', 'gesturechange', 'gestureend', 'selectstart', 'dragstart', 'contextmenu']) {
-  document.addEventListener(evt, prevent, { passive: false });
+  document.addEventListener(evt, (e) => { if (e.target.id !== 'over-pic') prevent(e); }, { passive: false });
 }
 document.addEventListener('touchstart', (e) => {
   if (e.touches.length > 1) e.preventDefault();
@@ -127,7 +144,7 @@ let gestureMoved = false;
 let primaryStart = null;
 let lastMulti = null;
 
-const zoomTo = (z) => Math.max(0.42, Math.min(2.4, z));
+const zoomTo = (z) => Math.max(0.24, Math.min(2.4, z));
 function getMultiState() {
   const [a, b] = [...activePointers.values()];
   return { mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, dist: Math.hypot(b.x - a.x, b.y - a.y), angle: Math.atan2(b.y - a.y, b.x - a.x) };
@@ -233,6 +250,10 @@ resetGame();
 const kept = savedRaw ? loadGame(savedRaw) : null;
 if (kept) {
   // Welcome back: paused, with everything as it was
+  opening = 0;
+  elToast.className = 'toast';
+  ui.toastT = 0;
+  resetCamera();
   ui.taughtBuild = ui.taughtSurge = true;
   keepGoing();
   updateHUD();
@@ -240,11 +261,12 @@ if (kept) {
   openSheet({ kind: 'menu', id: 'menu' });
   if (state.lands.length) wholeBase();
 }
-for (const [on, ev] of [[document, 'visibilitychange'], [window, 'pagehide']]) on.addEventListener(ev, () => { if (ev === 'pagehide' || document.hidden) saveGame(); });
+for (const [on, ev] of [[document, 'visibilitychange'], [window, 'pagehide']]) on.addEventListener(ev, () => { if (ev === 'pagehide' || document.hidden) { saveGame(); shareGame(); } });
 
 let hudAccum = 0;
 function frame(dt, nowSec) {
-  if (!(sheet && sheet.kind === 'menu')) for (let i = 0; i < simSpeed; i++) { stepSim(dt, selectedCrewId); stepFx(dt); }
+  if (opening > 0 && (opening -= dt) <= 0) lookAt(MID, MID, homeZoom());
+  if (opening <= 0 && !(sheet && sheet.kind === 'menu')) for (let i = 0; i < simSpeed; i++) { stepSim(dt, selectedCrewId); stepFx(dt); }
   for (const p of ui.pops) p.t -= dt;
   ui.pops = ui.pops.filter((p) => p.t > 0);
   if (ui.toastT > -1 && (ui.toastT -= dt) <= 0) elToast.classList.remove('on');
@@ -258,10 +280,10 @@ if (FILM) {
   // render_video.py drives the game one frame at a time through this
   window.GAME = {
     get state() { return state; }, get sheet() { return sheet; }, get labels() { return LABELS; }, get selected() { return selectedCrewId; },
-    SFX, SLOTS, TYPES, KINDS, CARGO, SHIFT_SEC, frame, stepSim, updateHUD, handleTap, hitTest, tapEntity, openSheet, closeSheet, build, upgrade, workLeft, scrap,
+    get SLOTS() { return SLOTS; }, get REGIONS() { return REGIONS; }, get CELLS() { return CELLS; }, SFX, TYPES, KINDS, CARGO, SHIFT_SEC, LIGHT_SEC, frame, stepSim, updateHUD, handleTap, hitTest, tapEntity, openSheet, closeSheet, build, upgrade, workLeft, scrap,
     assignCrewToMachine, bestCrewFor, workerOn, troubled, needsCrew, getMachine, stockPct, isNight, takeCargo, takeCrew, sendHome, shipDown,
     SHIP_POS, PARTS_POS, anchorOf, updateMetrics, P, resetGame, nextShift, describe,
-    LANDS, IDEAS, GOALS, OPTIONS, WEATHER, MID, CREW_AT, SUPPLY_AT, buyLand, landCost, landOpen, landsOpen, ownLand, plots, allowed, betterOf, upgradeCost, canTune, tuneCost, tuneOre, canPayTune, tune, takeIdea, ideaReady, ideaCost, takeDrop, takeDeal, canDeal, capOf, levelOf, maxCrew, sites, builders, slotOf, landOf, machineThumb, cargoThumb, crewThumb, lookAt, wholeBase, saveGame, loadGame, groundAt, hasRunning, showWin,
+    regionOf, regionOpen, seen, canLook, canOpen, sendToLook, scoutOf, linksAt, canLight, lightBeacon, lighting, story, postcard, IDEAS, GOALS, OPTIONS, WEATHER, MID, CREW_AT, SUPPLY_AT, buyLand, landCost, landOpen, landsOpen, ownLand, plots, allowed, betterOf, upgradeCost, canTune, tuneCost, tuneOre, canPayTune, tune, takeIdea, ideaReady, ideaCost, takeDrop, takeDeal, canDeal, capOf, levelOf, maxCrew, sites, builders, slotOf, machineThumb, cargoThumb, crewThumb, lookAt, wholeBase, saveGame, loadGame, groundAt, hasRunning, showWin,
     // Set a scene: see crates/isoshards-sim/src/stage.rs
     stage(...lines) { wasmSim.stage(...lines); syncState(); flushUi(); },
   };

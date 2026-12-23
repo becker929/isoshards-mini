@@ -669,7 +669,7 @@ PLAYER_JS = r"""
     if (e.kind === 'crew') { const c = s.crew.find((c) => c.id === e.id); return G.P(c.x, 0.9, c.z); }
     if (e.kind === 'mach') { const m = G.getMachine(e.id); return G.P(m.x, 0.6, m.z); }
     if (e.kind === 'pad') { const p = G.SLOTS.find((p) => p.id === e.id); return G.P(p.x, 0, p.z); }
-    if (e.kind === 'land') { const l = G.landOf(e.id); return G.P(l.x, 0, l.z); }
+    if (e.kind === 'land') { const l = G.regionOf(e.id); return G.P(l.x, 0, l.z); }
     if (e.kind === 'drop') { const d = s.drops.find((d) => d.id === e.id); return G.P(d.x, 0.2, d.z); }
     return G.P(G.SHIP_POS.x, 1.1, G.SHIP_POS.z);
   }
@@ -690,25 +690,31 @@ PLAYER_JS = r"""
   function buildAt(id, need, option) {
     twice({ kind: 'pad', id });
     after(1.4, () => press('.needs .card', [...G.KINDS, 'work', 'home'].indexOf(need)));
-    after(3.6, () => press('.cards .card', option));
-    film.nextMove = film.clock + 4.6;
+    after(3.4, () => press('.cards .card', option)); // sketched on the plot, with its neighbors
+    after(5.6, () => press('.cards .card', option)); // paid for
+    film.nextMove = film.clock + 6.4;
   }
 
+  const byType = (type) => S().machines.find((m) => m.type === type);
+  const freePlots = () => G.plots().filter((p) => p.region === 'r0' && !G.getMachine(p.id));
+  // The plot at home where a machine gets on best with its neighbors
+  const bestPlot = (type) => freePlots().map((p) => [p, G.linksAt(p.id, type).reduce((n, l) => n + l.gain + l.mood / 40, 0)]).sort((a, b) => b[1] - a[1])[0][0];
+  const towards = (r, zoom) => G.lookAt(G.MID * 0.3 + r.x * 0.7, G.MID * 0.3 + r.z * 0.7, zoom);
   const wait = (secs) => { film.nextMove = film.clock + secs; };
   const BEATS = [
-    [0, () => { twice({ kind: 'mach', id: 'mid' }); after(3.4, () => G.closeSheet()); wait(3.9); }],
+    [0, () => { twice({ kind: 'mach', id: byType('planter').id }); after(3.4, () => G.closeSheet()); wait(3.9); }],
     [4, () => drag(-150, -50, () => drag(150, 50, () => twist(2.0, Math.PI / 2, 1, () => wait(0.5))))],
-    [13, () => { G.lookAt(G.landOf('ice').x * 0.6 + 3, G.landOf('ice').z * 0.6 + 3); after(0.9, () => twice({ kind: 'land', id: 'ice' })); after(3.6, () => press('.cards .card')); wait(5); }],
-    [20, () => { G.lookAt(G.MID, G.MID); after(0.9, () => { buildAt('far', 'work', 0); }); wait(6.2); }],
-    [28, () => twist(1.1, 0, 1.4, () => twist(1.7, -Math.PI / 2, 1 / 1.4, () => wait(0.4)))],
+    [13, () => { film.land = G.REGIONS.find(G.canLook); towards(film.land, 1.1); after(0.9, () => twice({ kind: 'land', id: film.land.id })); after(3, () => press2('Send')); wait(4); }],
+    [18, () => { G.lookAt(G.MID, G.MID, 1.4); after(0.9, () => { buildAt(bestPlot('battery').id, 'pwr', 1); }); wait(8); }],
+    [28, () => { G.stage('seen ' + film.land.id); towards(film.land, 1.1); after(0.9, () => twice({ kind: 'land', id: film.land.id })); after(4, () => press('.cards .card')); wait(6.5); }],
     [38, () => later12(), true],
-    [44, () => { tap({ kind: 'mach', id: 'crater3' }); after(2.6, () => press('.cards .card', 0)); wait(3.6); }, true],
+    [44, () => { tap({ kind: 'mach', id: byType('lab').id }); after(2.6, () => press('.cards .card', 0)); wait(3.6); }, true],
     [50, () => { G.wholeBase(); after(1.2, () => twist(2.2, Math.PI / 2, 1.25, () => wait(0.3))); wait(3.6); }, true],
     [54, () => { G.lookAt(G.MID, G.MID, 1.05); G.stage('rocks'); wait(2.2); }, true],
     [56, () => grab(), true],
     [57.5, () => grab(), true],
-    [59.5, () => { G.lookAt(G.landOf('hill').x - 2, G.landOf('hill').z, 1); G.stage('calm'); after(1.2, () => twice({ kind: 'mach', id: 'hill1' })); after(4.4, () => { press2('Next step'); }); after(5.2, () => { G.closeSheet(); }); wait(5.6); }, true],
-    [65.5, () => { if (G.getMachine('hill1').next) G.stage('work hill1 2.5'); wait(9); }, true],
+    [59.5, () => { const b = byType('beacon'); G.lookAt(b.x, b.z, 1.2); G.stage('calm'); after(1.2, () => twice({ kind: 'mach', id: b.id })); after(3.6, () => { press2('Light it'); }); wait(5.6); }, true],
+    [65.5, () => { G.stage('light ' + (G.LIGHT_SEC - 2.5)); wait(20); }, true],
   ];
   function grab() { const d = S().drops.find((d) => d.y <= 0); if (d) tap({ kind: 'drop', id: d.id }); wait(1); }
   // Skip ahead under a sheet of paper, to a base that has grown
@@ -724,12 +730,13 @@ PLAYER_JS = r"""
   // The rules hold the base, so a scene is a list of orders: see crates/isoshards-sim/src/stage.rs
   function grown() {
     G.closeSheet();
-    const all = { far: 'bunks', south: 'dock', corner: 'robots', ice1: 'drill', ice2: 'tower', ice3: 'still', ridge1: 'suntower', ridge2: 'wind', ridge3: 'lounge', meadow1: 'orchard', meadow2: 'pond', meadow3: 'kitchen', crater1: 'mine', crater2: 'shop', crater3: 'lab', spring1: 'steam', spring2: 'clinic', spring3: 'greenhouse', hill1: 'beacon' };
+    const all = { home1: 'bunks', home2: 'dock', plain1: 'robots', ice1: 'drill', ice2: 'tower', ice3: 'still', ridge1: 'suntower', ridge2: 'wind', ridge3: 'battery', meadow1: 'orchard', meadow2: 'greenhouse', meadow3: 'pond', meadow4: 'kitchen', crater1: 'mine', crater2: 'shop', crater3: 'lab', spring1: 'steam', spring2: 'clinic', spring3: 'lounge', hill1: 'beacon' };
+    if (!G.REGIONS.some((r) => r.n && r.land === 'plain')) delete all.plain1;
     G.stage('calm', 'finish', 'goals', 'cat',
       ...['wind', 'moss', 'pond', 'kitchen', 'dock', 'robots', 'clinic', 'soil'].map((i) => 'idea ' + i),
-      ...G.LANDS.map((l) => 'land ' + l.id),
+      ...G.REGIONS.slice(1).map((r) => 'land ' + r.id),
       ...Object.entries(all).map(([slot, type]) => `machine ${slot} ${type}`),
-      'step hill1 3',
+      'step hill1 4',
       ...['Tavi', 'Nora', 'Kael', 'Iris'].filter((n) => !S().crew.some((c) => c.name === n)).map((n) => 'crew ' + n),
       'home', 'skill 200',
       ...Object.entries({ parts: 134, ore: 22, idea: 999, mood: 82, shift: 52, shiftT: 1, pwr: 150, h2o: 120, o2: 95, bio: 90, fault: 14 }).map(([k, v]) => `set ${k} ${v}`));
@@ -757,7 +764,7 @@ PLAYER_JS = r"""
       return;
     }
     if (!s.machines.some(G.workLeft) && film.beat > 3 && film.beat < 5) {
-      const plot = ['far', 'south', 'corner'].find((id) => !G.getMachine(id));
+      const plot = (freePlots()[0] || {}).id;
       const filter = s.machines.find((m) => m.type === 'filter');
       if (filter && s.parts >= 30) {
         twice({ kind: 'mach', id: filter.id });
@@ -790,7 +797,7 @@ PLAYER_JS = r"""
     }
     if (scenario === 'eclipse') G.stage('set shift 1', 'set shiftT 17', 'set pwr 58', 'set fault 6');
     if (scenario === 'expansion') G.stage('set parts 70', 'set fault 9');
-    if (scenario === 'crisis') G.stage('set o2 34', 'set bio 40', 'set pwr 36', 'condition east 44', 'surge north 2.6', 'set fault 4');
+    if (scenario === 'crisis') G.stage('set o2 34', 'set bio 40', 'set pwr 36', `condition ${byType('solar').id} 44`, `surge ${byType('maker').id} 2.6`, 'set fault 4');
   };
 
   film.frame = (dt) => {

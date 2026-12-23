@@ -5,9 +5,10 @@
 
   const WASM_B64 = "__WASM_B64__";
 
+  const TICKS = 120; // a second: TICK in tape.rs
   const KINDS = ["pwr", "h2o", "o2", "bio", "work", "home", "hab"];
   const UI_COLORS = ["pwr", "h2o", "o2", "bio", "work", "home", "hab", "star", "bad", "ink", "grey"];
-  const CREW_STATES = ["idle", "walking", "service", "overdrive", "rest", "dead"];
+  const CREW_STATES = ["idle", "walking", "service", "overdrive", "rest", "dead", "look"];
   const BOT_STATES = ["idle", "fly", "weld"];
   const SHIP_KINDS = ["supply", "crew", "trader"];
   const TRAIT_IDS = ["quick", "handy", "sturdy", "sleeper", "cheer", "owl", "small", "lucky"];
@@ -15,6 +16,8 @@
     "tap", "dispatch", "weld", "repair", "defuse", "build", "crate",
     "full", "warn", "fault", "eclipse", "dawn", "death"
   ];
+  const LINKS = ["heat", "shade", "water", "store", "ore", "talk", "garden", "noise"];
+  const TALES = ["land", "joined", "died", "storm", "beacon", "lit", "strong", "cat"];
   const DEATH_CAUSES = [
     "",
     "The air ran out after the power failed",
@@ -24,16 +27,18 @@
     "The food ran out"
   ];
   // Prices, places, crew and goals all come from the rules (rules_json in Rust)
-  let RULES = null, MACH_TYPES, LAND_IDS, WEATHER_IDS, CARGO_IDS, IDEA_IDS, GOAL_IDS, CREW_DEFS, HOMES, DEALS, SLOT_META, SLOT_NAMES;
-  let SLOT_IDX, MACH_IDX, LAND_IDX, CARGO_IDX, IDEA_IDX;
+  let RULES = null, MACH_TYPES, WEATHER_IDS, CARGO_IDS, IDEA_IDS, GOAL_IDS, CREW_DEFS, HOMES, DEALS;
+  let MACH_IDX, CARGO_IDX, IDEA_IDX;
+  // The rules answer in JSON where numbers will not do
+  function readText(ex, ptr) {
+    return JSON.parse(new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr, ex.sim_text_len())));
+  }
   function readRules(ex) {
     if (RULES) return;
-    const ptr = ex.sim_rules(), len = ex.sim_rules_len();
-    RULES = JSON.parse(new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr, len)));
+    RULES = readText(ex, ex.sim_rules());
     const ids = (list) => list.map((o) => o.id);
     const index = (list) => Object.fromEntries(list.map((id, i) => [id, i]));
     MACH_TYPES = Object.keys(RULES.types);
-    LAND_IDS = ids(RULES.lands);
     WEATHER_IDS = RULES.weather;
     CARGO_IDS = ids(RULES.cargo);
     IDEA_IDS = RULES.ideas;
@@ -41,22 +46,21 @@
     CREW_DEFS = RULES.crew;
     HOMES = RULES.homes;
     DEALS = RULES.deals;
-    SLOT_META = RULES.slots;
-    SLOT_NAMES = ids(SLOT_META);
-    SLOT_IDX = index(SLOT_NAMES); MACH_IDX = index(MACH_TYPES); LAND_IDX = index(LAND_IDS); CARGO_IDX = index(CARGO_IDS); IDEA_IDX = index(IDEA_IDS);
+    MACH_IDX = index(MACH_TYPES); CARGO_IDX = index(CARGO_IDS); IDEA_IDX = index(IDEA_IDS);
   }
 
+  // Cells are "hab", "s1", "s2"... and clusters of seven cells are "r0", "r1"...
   function toSlotId(slot) {
     if (typeof slot === "number") return slot | 0;
-    const idx = SLOT_IDX[slot];
-    return idx === undefined ? -1 : idx;
+    return slot === "hab" ? 0 : /^s\d+$/.test(slot) ? +slot.slice(1) : -1;
   }
+  const slotName = (n) => (n === 0 ? "hab" : "s" + n);
+  const toRegion = (r) => (typeof r === "number" ? r | 0 : /^r\d+$/.test(r) ? +r.slice(1) : 255);
 
   function decodeSite(v) {
     const n = v | 0;
     if (n < 0) return null;
-    if (n >= 100) return LAND_IDS[n - 100] || null;
-    return SLOT_NAMES[n] || null;
+    return n >= 100 ? "r" + (n - 100) : slotName(n);
   }
 
   function decodeHurtCause(mask) {
@@ -91,15 +95,27 @@
     constructor(instance) {
       this.ex = instance.exports;
       this.mem = this.ex.memory;
+      this.owed = 0;
       this.snapLen = this.ex.sim_snapshot_len();
       readRules(this.ex);
       this.rules = RULES;
+      const at = Array.from({ length: 8 }, (_, i) => this.ex.sim_layout(i));
+      this.at = { mach: at[0], machLen: at[1], crew: at[2], crewLen: at[3], land: at[4], landLen: at[5], drop: at[6], dropLen: at[7] };
+      this.readWorld();
     }
+    // This game's land. New after init and after loading a game, the same in between.
+    readWorld() { this.world = readText(this.ex, this.ex.sim_world()); }
 
-    init(seed = 1) { this.ex.sim_init(seed | 0); }
+    init(seed = 1) { this.ex.sim_init(seed | 0); this.owed = 0; this.readWorld(); }
     setRecordUiEvents(enabled) { this.ex.sim_set_record_ui_events(enabled ? 1 : 0); }
-    fastForwardIntro(dt = 0.05) { this.ex.sim_fast_forward_intro(dt); }
-    step(dt, heldCrewNameId = -1) { this.ex.sim_step(dt, heldCrewNameId | 0); }
+    // Time moves in whole ticks, whatever the screen does. The rest waits for the next frame.
+    step(dt, heldCrewNameId = -1) {
+      this.owed += dt * TICKS;
+      const n = Math.floor(this.owed + 1e-6);
+      this.owed -= n;
+      if (n > 0) this.ex.sim_ticks(n, heldCrewNameId | 0);
+    }
+    speed(n) { this.ex.sim_speed(n); }
     nextShift() { this.ex.sim_next_shift(); }
 
     build(slot, ty) {
@@ -119,10 +135,10 @@
       const sid = toSlotId(slot);
       return sid >= 0 && this.ex.sim_scrap_slot(sid) !== 0;
     }
-    buyLand(land) {
-      const lid = typeof land === "number" ? (land | 0) : (LAND_IDX[land] ?? -1);
-      return lid >= 0 && this.ex.sim_buy_land(lid) !== 0;
-    }
+    buyLand(region) { return this.ex.sim_buy_land(toRegion(region)) !== 0; }
+    // Without a crew index, whoever is best placed goes
+    lookAt(region, ci = 255) { return this.ex.sim_look_at(ci, toRegion(region)) !== 0; }
+    lightBeacon() { return this.ex.sim_light_beacon() !== 0; }
     assignCrew(ci, slot) {
       const sid = toSlotId(slot);
       return sid >= 0 && this.ex.sim_assign_crew(ci | 0, sid) !== 0;
@@ -150,7 +166,15 @@
 
     // Questions the panels ask. The answers live in Rust only.
     allowed(ty, slot) { return this.ex.sim_allowed(MACH_IDX[ty], toSlotId(slot)) !== 0; }
-    landCost(land) { return this.ex.sim_land_cost(LAND_IDX[land]); }
+    landCost(region) { return this.ex.sim_land_cost(toRegion(region)); }
+    canLook(region) { return this.ex.sim_can_look(toRegion(region)) !== 0; }
+    canOpen(region) { return this.ex.sim_can_open(toRegion(region)) !== 0; }
+    canLight() { return this.ex.sim_can_light() !== 0; }
+    // out: this machine does it to the other one
+    links(slot, ty) {
+      return readText(this.ex, this.ex.sim_links(toSlotId(slot), MACH_IDX[ty])).map(([n, gain, mood, why, out]) => ({ other: slotName(n), gain, mood, why: LINKS[why], out: out === 1 }));
+    }
+    notes() { return readText(this.ex, this.ex.sim_notes()).map(([day, tale, what]) => ({ day, tale: TALES[tale], what })); }
     betterOf(slot) { const ty = this.ex.sim_better_of(toSlotId(slot)); return ty < 0 ? null : MACH_TYPES[ty]; }
     upgradeCost(slot) { return this.ex.sim_upgrade_cost(toSlotId(slot)); }
     canTune(slot) { return this.ex.sim_can_tune(toSlotId(slot)) !== 0; }
@@ -178,6 +202,22 @@
       }
     }
 
+    // The whole game so far: its seed and every order (tape.rs). "" when it was staged.
+    exportTapeB64() {
+      const len = this.ex.sim_tape_len();
+      return encodeBase64(new Uint8Array(this.mem.buffer, this.ex.sim_import_save_ptr(len), len));
+    }
+    // After importSave: go on with the recording that was saved with it
+    resumeTapeB64(b64) {
+      try {
+        const bytes = decodeBase64(b64), ptr = this.ex.sim_import_save_ptr(bytes.length);
+        new Uint8Array(this.mem.buffer, ptr, bytes.length).set(bytes);
+        return this.ex.sim_resume_tape(bytes.length) !== 0;
+      } catch {
+        return false;
+      }
+    }
+
     exportSaveBytes() {
       const ptr = this.ex.sim_export_save();
       const len = this.ex.sim_export_save_len();
@@ -189,7 +229,10 @@
     importSaveBytes(bytes) {
       const ptr = this.ex.sim_import_save_ptr(bytes.length);
       new Uint8Array(this.mem.buffer, ptr, bytes.length).set(bytes);
-      return this.ex.sim_import_save(bytes.length) !== 0;
+      if (this.ex.sim_import_save(bytes.length) === 0) return false;
+      this.owed = 0;
+      this.readWorld();
+      return true;
     }
     importSaveB64(b64) {
       try {
@@ -213,10 +256,10 @@
 
       const machines = new Array(nMach);
       for (let i = 0; i < nMach; i++) {
-        const o = 72 + i * 20;
+        const o = this.at.mach + i * this.at.machLen;
         const slotId = s[o] | 0;
         const ty = s[o + 1] | 0;
-        const sm = SLOT_META[slotId];
+        const sm = this.world.slots[slotId];
         const nextTy = s[o + 14] | 0;
         machines[i] = {
           id: sm.id,
@@ -230,6 +273,8 @@
           rz: sm.rz,
           panel: sm.panel,
           land: sm.land,
+          region: "r" + sm.region,
+          near: s[o + 20],
           condition: s[o + 3],
           crop: s[o + 4],
           telegraph: s[o + 5],
@@ -254,7 +299,7 @@
 
       const crew = new Array(nCrew);
       for (let i = 0; i < nCrew; i++) {
-        const o = 552 + i * 20;
+        const o = this.at.crew + i * this.at.crewLen;
         const nameId = s[o] | 0;
         const def = CREW_DEFS[nameId];
         const home = s[o + 3] | 0;
@@ -272,7 +317,8 @@
           homeZ: hpos[1],
           alive: s[o + 4] !== 0,
           state: CREW_STATES[s[o + 5] | 0],
-          targetId: targetSlot >= 0 ? SLOT_NAMES[targetSlot] : null,
+          targetId: targetSlot >= 0 ? slotName(targetSlot) : null,
+          look: s[o + 20] >= 0 ? "r" + s[o + 20] : null,
           x: s[o + 7],
           z: s[o + 8],
           hp: s[o + 9],
@@ -291,12 +337,13 @@
 
       const lands = new Array(nLands);
       for (let i = 0; i < nLands; i++) {
-        const o = 952 + i * 8;
-        const lid = s[o] | 0;
+        const o = this.at.land + i * this.at.landLen;
+        const region = s[o] | 0, land = this.world.regions[region].land;
         lands[i] = {
-          id: LAND_IDS[lid],
+          id: "r" + region,
           kind: "land",
-          name: RULES.lands[lid].name,
+          land,
+          name: RULES.lands.find((l) => l.id === land).name,
           buildLeft: s[o + 1],
           buildTotal: s[o + 2],
           buildAnim: s[o + 3],
@@ -311,7 +358,7 @@
 
       const drops = new Array(nDrops);
       for (let i = 0; i < nDrops; i++) {
-        const o = 1000 + i * 5;
+        const o = this.at.drop + i * this.at.dropLen;
         const dropId = s[o] >>> 0;
         drops[i] = {
           id: "drop" + dropId,
@@ -407,6 +454,10 @@
         deathLog: lastDeath ? [lastDeath] : [],
         maxCrew: s[63] | 0,
         nextFaultTimer: s[70],
+        light: s[71],
+        lightLow: s[74] !== 0,
+        seen: s[72] | 0,
+        nearMood: s[73],
         machines,
         crew,
         lands,

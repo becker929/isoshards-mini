@@ -52,6 +52,8 @@ canvas { position: fixed; top: 0; left: 0; display: block; }
   border: 0;
   cursor: pointer;
 }
+/* The land runs under the stocks, so they stand on paper */
+.hud::before { content: ''; position: absolute; inset: -40px -40px -12px; z-index: -1; background: linear-gradient(var(--paper) 86%, transparent); }
 .row { display: flex; align-items: center; gap: 8px; height: 30px; }
 .calendar { display: block; width: 100%; margin-top: 2px; }
 .parts { display: flex; align-items: center; gap: 3px; font-size: 18px; }
@@ -182,9 +184,13 @@ canvas { position: fixed; top: 0; left: 0; display: block; }
 .card .cost { display: grid; text-align: right; font-size: 16px; color: var(--soft); white-space: nowrap; }
 .card .cost strong { font-size: 17px; color: var(--ink); }
 .card:active { transform: scale(0.98); }
-.card:disabled { border-color: #a9a7b2; background: none; }
-.card:disabled img { opacity: 0.45; }
-.card:disabled strong, .card:disabled .cost strong { color: #767482; }
+.card:disabled, .card.poor { border-color: #a9a7b2; background: none; }
+.card.picked { border-color: var(--ink); background: color-mix(in srgb, var(--c, var(--star)) 26%, white); }
+.link { width: 17px; height: 17px; margin-left: 5px; vertical-align: -2px; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.link.good { stroke: #24743d; }
+.link.bad { stroke: #b3261e; }
+.card:disabled img, .card.poor img { opacity: 0.45; }
+.card:disabled strong, .card:disabled .cost strong, .card.poor:not(.picked) strong, .card.poor .cost strong { color: #767482; }
 .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .acts:empty { display: none; }
 .btn {
@@ -210,9 +216,9 @@ canvas { position: fixed; top: 0; left: 0; display: block; }
   z-index: 9;
 }
 .over.hidden { display: none; }
-.over div {
-  width: min(320px, calc(100vw - 40px));
-  padding: 24px;
+.over > div {
+  width: min(380px, calc(100vw - 28px));
+  padding: 18px;
   text-align: center;
   background: var(--paper);
   border: 2.5px solid var(--ink);
@@ -221,4 +227,6 @@ canvas { position: fixed; top: 0; left: 0; display: block; }
 }
 .over h2 { margin: 0; font-size: 30px; font-weight: 400; }
 .over p { margin: 10px 0 18px; font-size: 17px; line-height: 1.35; color: var(--soft); }
-.over .btn { width: 100%; --c: var(--star); }
+.over .btn { flex: 1; display: grid; place-items: center; color: inherit; --c: var(--star); text-align: center; text-decoration: none; }
+.over img { display: block; width: 100%; max-height: 56vh; object-fit: contain; }
+.over .acts { margin-top: 12px; }

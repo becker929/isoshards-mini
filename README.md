@@ -7,7 +7,7 @@ This is the engine behind **Honeycluster**. **Play it:** https://anthonybecker.m
 Or download the repo and open `index.html` in a browser. Nothing to install.
 
 ## How it plays
-Keep the crew alive, open up the land around you, and light the beacon.
+Keep the crew alive, open up the land around you, and light the beacon. Every game has its own land.
 
 | Resource | How it flows |
 | --- | --- |
@@ -20,7 +20,7 @@ Keep the crew alive, open up the land around you, and light the beacon.
 | Ideas | A lab thinks them up. Pick one of three each time. |
 | Mood | Happy crew work faster. |
 
-**Land.** Six pieces, each good for something. A piece costs parts, and the builder needs 2 or 3 shifts to open it.
+**Land.** Each game has one finite piece of land, made of nine clusters of seven cells. All of it is there from the start, and you begin somewhere random in it. Clouds cover what nobody has seen. Send someone to look at the ground next to yours, then open it for parts: in 1 to 3 shifts the builder draws the grid. Some cells hold ice, trees or craters, and stay as they are.
 
 | Land | What it is good for |
 | --- | --- |
@@ -29,9 +29,27 @@ Keep the crew alive, open up the land around you, and light the beacon.
 | Sunny ridge | Half again as much sun and wind. Sun tower. |
 | Crater | Mine for ore. |
 | Hot spring | Steam plant. Lifts the mood. |
-| Lookout hill | The beacon. Needs three open lands first. |
+| Lookout hill | The beacon. Always one of the furthest places from home. |
+| Open ground | Nothing special, but more room. |
 
-The old deck wears machines out faster every day, and its machines can be improved once. New ground is kinder, and machines there can be improved twice.
+Your first ground stays as good as any other. Nothing breaks for good while you keep it up, and nobody has to move.
+
+**Worlds.** One thing is true for the whole game: gentle, dim, dry, stormy, rocky or cold. Each makes something harder and something else better.
+
+**Neighbors.** Machines on touching cells can help or bother each other.
+
+| This | next to | does |
+| --- | --- | --- |
+| Reactor, steam plant | farms, still, algae tank | Warmth: a quarter more |
+| Water tower, fish pond | other farms | Watering: a fifth more |
+| Storage of any kind | what fills it | 15% more |
+| Mine | workshop | 40% more parts |
+| School, telescope | lab | Ideas come 30% faster |
+| Sun tower, windmill, water tower, telescope, ice drill | solar panels, sun tower | Shade: a quarter less |
+| Orchard, moss, fish pond | places for people | Better mood |
+| Reactor, workshop, mine, ice drill | places for people | Noise: worse mood |
+
+Tap a machine in the build menu once to see it on the plot, with lines to its neighbors. Tap it again to build it.
 
 **Time**, shortest loop to longest: a shift (20 s), a day (3 shifts, the last is night), a supply ship (every 2 days), a crew shuttle (every 4 days). Weather and visitors come in between, and show on the calendar one shift ahead.
 
@@ -39,12 +57,14 @@ The old deck wears machines out faster every day, and its machines can be improv
 
 **Crew**: each has a trait, and gets better at their own kind of work. A skilled one looks after those machines alone.
 
-**The beacon** has four steps. Finish them and you win, then keep going if you like. The base is saved every shift.
+**The beacon** has four steps. Then you light it, and it has to shine for a whole day, with a heavy draw on your power and a storm overhead. If the power goes out it waits, and nothing is lost. At the end you get a picture of your base with its story. Then keep going if you like. The base is saved every shift.
 
 **Touch**
 - **Tap** something to see its name. If it is in trouble, the tap also sends help. Tap a docked ship, a fallen rock, or a lab with an idea to deal with it.
 - **Tap a crew member, then a machine** to send them. Each works best with their own color.
-- **Double tap** for details and actions. That includes the dotted ground: it is land you can open.
+- **Double tap** for details and actions. That includes the dotted ground: someone can go and look at it, and then you can open it.
+- **Tap a crew member, then dotted ground** to send that one to look.
+- A mark at the edge of the screen is trouble out of sight. Tap it to go there.
 - Rays mean a surge: get someone there in 3.4 seconds and earn parts.
 - Drag to pan, pinch to zoom, twist to turn.
 
@@ -60,11 +80,14 @@ The old deck wears machines out faster every day, and its machines can be improv
 | `crates/` | The rules, in Rust. One copy for the page and the search |
 | `sim_wasm.js` | The rules as the page loads them. Made by `scripts/build_sim.sh` |
 | `isoshards-eval/` | Automatic players: simple ones, evolved ones, and a slow, human-like one |
-| `rules_trace.json` | 12 reference games that catch any change to the rules |
-| `RULES.md` | How to change a rule |
+| `rules_trace.txt` | 12 reference games that catch any change to the rules |
+| `scripts/replay.py` | Plays recorded games again, each under its own rules |
+| `RULES.md` | How to change a rule, and how games are recorded |
 | `AGENT_GUIDE.md` | Design pillars and autonomous iteration playbook for `"improve isoshards mini"` |
 
 ## Commands
+The game can record itself: its seed and every order, never who is playing. This repo sends nothing anywhere. A site that hosts the game can ask for the recordings, and then the menu has a switch. See `RULES.md`.
+
 Building the rules needs Rust with the `wasm32-unknown-unknown` target, and Node for the checks. Filming needs Google Chrome on a Mac, and `ffmpeg`.
 
 ```bash
@@ -73,6 +96,9 @@ python3 serve.py
 
 # Build the rules after changing them, and run the tests
 ./scripts/build_sim.sh
+
+# Press every button by touch, in three games (needs Google Chrome)
+python3 scripts/press_every_button.py
 
 # Simple players, with slow, human-like hands
 ./target/release/isoshards-eval --ladder --person

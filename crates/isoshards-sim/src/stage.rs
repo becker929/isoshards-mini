@@ -1,5 +1,6 @@
 //! Setting a scene for the film and for tests. The game itself never calls this.
 //! One order per line, for example `set parts 134`, `machine hill1 beacon`, `work hill1 2.5`.
+//! `hill1` is the first plot on the first hill, `home2` the second free plot around the habitat, `s12` cell 12.
 
 use crate::*;
 
@@ -56,9 +57,10 @@ impl Game {
                 }
             }
             "land" => {
-                let id = LandId::from_str(word(1)?)?;
+                let id = self.region_from_str(word(1)?)?;
+                self.seen |= 1 << id;
                 if self.own_land(id).is_none() {
-                    let l = id.spec();
+                    let l = self.world.regions[id as usize];
                     self.queue += 1;
                     self.lands.push(LandState {
                         id, x: l.x, z: l.z, rx: 2.2, rz: 2.2,
@@ -66,14 +68,19 @@ impl Game {
                     });
                 }
             }
+            "seen" => self.seen |= 1 << self.region_from_str(word(1)?)?,
+            "light" => {
+                self.light = num(1)?;
+                self.weather = Some(WeatherState { id: WeatherId::Storm, left: 1 });
+            }
             "machine" => {
-                let slot = slot_from_str(word(1)?).filter(|&s| s != HAB_SLOT)?;
+                let slot = self.slot_from_str(word(1)?).filter(|&s| s != HAB_SLOT)?;
                 let ty = MachType::from_str(word(2)?).filter(|&t| t != MachType::Hab)?;
                 self.clear_slot(slot);
                 self.place_machine(ty, slot, ty.spec().shifts);
                 self.finish(slot);
             }
-            "clear" => self.clear_slot(slot_from_str(word(1)?).filter(|&s| s != HAB_SLOT)?),
+            "clear" => self.clear_slot(self.slot_from_str(word(1)?).filter(|&s| s != HAB_SLOT)?),
             "finish" => {
                 for slot in self.machines.iter().map(|m| m.slot_id).collect::<Vec<_>>() {
                     self.finish(slot);
@@ -81,7 +88,7 @@ impl Game {
             }
             "condition" | "surge" | "crop" | "step" | "work" => {
                 let v = num(2)?;
-                let mi = self.machine_idx(slot_from_str(word(1)?)?)?;
+                let mi = self.machine_idx(self.slot_from_str(word(1)?)?)?;
                 let m = &mut self.machines[mi];
                 match word(0)? {
                     "condition" => m.condition = v,
@@ -114,6 +121,7 @@ impl Game {
                 for c in self.crew.iter_mut().filter(|c| c.alive) {
                     c.state = CrewState::Idle;
                     c.target_slot = None;
+                    c.look = None;
                     c.path_len = 0;
                     c.x = c.home_x;
                     c.z = c.home_z;
@@ -124,7 +132,7 @@ impl Game {
                 self.crew.iter_mut().for_each(|c| c.xp = v);
             }
             "cat" => {
-                self.cat = Some(Cat { x: 8.0, z: 7.0, tx: 9.0, tz: 7.0, wait: 0.0, hop: 0.0 });
+                self.cat = Some(Cat { x: 7.0, z: 11.6, tx: 10.0, tz: 11.6, wait: 0.0, hop: 0.0 });
             }
             _ => return None,
         }
@@ -133,6 +141,7 @@ impl Game {
 
     fn clear_slot(&mut self, slot: u8) {
         self.machines.retain(|m| m.slot_id != slot);
+        self.relink();
         for c in self.crew.iter_mut().filter(|c| c.target_slot == Some(slot)) {
             c.target_slot = None;
             c.path_len = 0;
@@ -150,5 +159,38 @@ impl Game {
             m.next = None;
             m.telegraph = 0.0;
         }
+        self.relink();
     }
+
+    /// "ice" is the nearest ice field, "ice2" the next one, "r4" region 4
+    fn region_from_str(&self, s: &str) -> Option<u8> {
+        let (word, n) = split_number(s);
+        if word == "r" {
+            return Some(n as u8).filter(|&r| (r as usize) < REGIONS);
+        }
+        let land = LandId::from_str(word)?;
+        let far = self.world.steps(HOME);
+        let mut all: Vec<u8> = (1..REGIONS as u8).filter(|&r| self.world.regions[r as usize].land == land).collect();
+        all.sort_by_key(|&r| (far[r as usize], r));
+        all.get(n.max(1) - 1).copied()
+    }
+
+    pub fn slot_from_str(&self, s: &str) -> Option<u8> {
+        let (word, n) = split_number(s);
+        let region = match word {
+            "hab" => return Some(HAB_SLOT),
+            "s" => return Some(n as u8).filter(|&s| (s as usize) < NUM_SLOTS),
+            "home" => {
+                let free = (1..CELLS as u8).filter(|s| !self.world.start.contains(s));
+                return free.chain(self.world.start).nth(n.max(1) - 1);
+            }
+            _ => self.region_from_str(word)?,
+        };
+        self.world.slots.iter().filter(|s| s.region == region && s.plot).nth(n.max(1) - 1).map(|s| s.id)
+    }
+}
+
+fn split_number(s: &str) -> (&str, usize) {
+    let cut = s.find(|c: char| c.is_ascii_digit()).unwrap_or(s.len());
+    (&s[..cut], s[cut..].parse().unwrap_or(0))
 }

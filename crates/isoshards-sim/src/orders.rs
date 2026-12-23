@@ -3,21 +3,18 @@
 use crate::*;
 
 impl Game {
-    pub fn buy_land(&mut self, id: LandId) -> bool {
-        let l = id.spec();
-        if self.own_land(id).is_some()
-            || self.parts < self.land_cost(id)
-            || self.lands_open() < l.needs
-        {
+    pub fn buy_land(&mut self, region: u8) -> bool {
+        if !self.can_open(region) || self.parts < self.land_cost(region) {
             return false;
         }
-        self.parts -= self.land_cost(id);
-        let secs = self.build_secs(l.shifts);
+        let r = self.world.regions[region as usize];
+        self.parts -= self.land_cost(region);
+        let secs = self.build_secs(r.land.spec().shifts);
         self.queue += 1;
         self.lands.push(LandState {
-            id,
-            x: l.x,
-            z: l.z,
+            id: region,
+            x: r.x,
+            z: r.z,
             rx: 2.2,
             rz: 2.2,
             build_left: secs,
@@ -26,14 +23,64 @@ impl Game {
             bump: 0.0,
             q: self.queue,
         });
-        self.push_ui(UI_PING, COL_STAR as f64, 0.0, l.x, 0.0, l.z);
+        self.push_ui(UI_PING, COL_STAR as f64, 0.0, r.x, 0.0, r.z);
         self.emit(SimEvent::Sound(Sound::Dispatch));
+        true
+    }
+
+    /// Send someone to see what a piece of land is good for
+    pub fn look_at(&mut self, ci: usize, region: u8) -> bool {
+        if !self.can_look(region) || !self.crew.get(ci).is_some_and(|c| c.alive) {
+            return false;
+        }
+        let r = self.world.regions[region as usize];
+        let c = self.crew[ci];
+        let (path, path_len) = self.route(c.x, c.z, r.x, r.z);
+        let c = &mut self.crew[ci];
+        c.target_slot = None;
+        c.look = Some(region);
+        c.path = path;
+        c.path_len = path_len;
+        c.state = CrewState::Walking;
+        c.task_time = 0.0;
+        c.hop = 1.0;
+        let spec = c.spec;
+        self.push_ui(UI_PING, spec as u8 as f64, 0.0, r.x, 0.0, r.z);
+        self.emit(SimEvent::Sound(Sound::Dispatch));
+        true
+    }
+
+    /// Who should go and look: free, rested and near
+    pub fn best_scout(&self, region: u8) -> Option<usize> {
+        let r = self.world.regions.get(region as usize)?;
+        let score = |c: &Crew| {
+            (if matches!(c.state, CrewState::Idle | CrewState::Rest) { 0.0 } else { 100.0 })
+                + hypot(c.x - r.x, c.z - r.z)
+                + (100.0 - c.stamina) * 0.3
+        };
+        (0..self.crew.len())
+            .filter(|&i| self.crew[i].alive && self.crew[i].look.is_none())
+            .min_by(|&a, &b| score(&self.crew[a]).total_cmp(&score(&self.crew[b])))
+    }
+
+    /// The last stand: a day of light, in a storm
+    pub fn light_beacon(&mut self) -> bool {
+        if !self.can_light() {
+            return false;
+        }
+        self.light = 0.001;
+        self.light_low = false;
+        self.next_weather = None;
+        self.weather = Some(WeatherState { id: WeatherId::Storm, left: 1 });
+        self.storm_ok = true;
+        self.push_ui(UI_SAY, 13.0, 0.0, 0.0, 3.6, 0.0);
+        self.emit(SimEvent::Sound(Sound::Eclipse));
         true
     }
 
     pub(crate) fn place_machine(&mut self, ty: MachType, slot_id: u8, shifts: u8) -> u8 {
         let t = ty.spec();
-        let s = &SLOTS[slot_id as usize];
+        let s = *self.world.slot(slot_id);
         let secs = self.build_secs(shifts);
         self.queue += 1;
         let m = Machine {
@@ -61,9 +108,11 @@ impl Game {
             build_total: secs,
             build_anim: 0.1,
             running: false,
+            near: 1.0,
             next: None,
         };
         self.machines.push(m);
+        self.relink();
         s.id
     }
 
@@ -77,7 +126,7 @@ impl Game {
         }
         self.parts -= t.cost;
         self.place_machine(ty, slot_id, t.shifts);
-        let s = &SLOTS[slot_id as usize];
+        let s = *self.world.slot(slot_id);
         self.push_ui(UI_PING, t.kind as u8 as f64, 0.0, s.x, 0.0, s.z);
         self.emit(SimEvent::Sound(Sound::Dispatch));
         true
@@ -155,6 +204,7 @@ impl Game {
         }
         let (mx, mz) = (self.machines[mi].x, self.machines[mi].z);
         self.machines.remove(mi);
+        self.relink();
         self.push_ui(UI_SPARKS, COL_GREY as f64, 10.0, mx, 0.9, mz);
         self.emit(SimEvent::Sound(Sound::Fault));
         true
@@ -191,10 +241,11 @@ impl Game {
         } else {
             (m.wx, m.wz)
         };
-        let (path, path_len) = route(self.crew[ci].x, self.crew[ci].z, dest_x, dest_z);
+        let (path, path_len) = self.route(self.crew[ci].x, self.crew[ci].z, dest_x, dest_z);
         let c_spec = self.crew[ci].spec;
         let c = &mut self.crew[ci];
         c.target_slot = Some(slot_id);
+        c.look = None;
         c.path = path;
         c.path_len = path_len;
         c.state = CrewState::Walking;
@@ -257,13 +308,14 @@ impl Game {
             }
             CargoId::Cat => {
                 self.cat = Some(Cat {
-                    x: 3.0,
-                    z: 8.0,
-                    tx: 5.0,
-                    tz: 7.0,
+                    x: SHIP_POS.0,
+                    z: SHIP_POS.1 + 1.0,
+                    tx: 11.0,
+                    tz: 11.6,
                     wait: 2.0,
                     hop: 1.0,
                 });
+                self.note(Tale::Cat, 0);
             }
             _ => {}
         }
@@ -351,8 +403,9 @@ impl Game {
         let out_name_id = out_idx.map(|i| self.crew[i].name_id);
         self.crew
             .retain(|c| c.alive && Some(c.name_id) != out_name_id);
-        let ci = self.add_crew(who, Some((2.4, 2.4)));
+        let ci = self.add_crew(who, Some((SHIP_POS.0 + 1.6, SHIP_POS.1 + 0.7)));
         self.send_home(ci);
+        self.note(Tale::Joined, who.id);
         self.push_ui(
             UI_SAY,
             4.0,
