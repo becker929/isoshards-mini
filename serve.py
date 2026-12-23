@@ -7,6 +7,7 @@ import functools
 import html
 import http.server
 import io
+import json
 import os
 import re
 import subprocess
@@ -17,6 +18,8 @@ BIND_HOST = os.environ.get("HOST", "127.0.0.1")
 PORT = int(sys.argv[1] if len(sys.argv) > 1 else os.environ.get("PORT", "8086"))
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 NEXT_DIR = os.path.join(BASE_DIR, "local", "next")  # a link to a working copy, to try before it goes live
+GAMES_DIR = os.path.join(BASE_DIR, "local", "games", "here")  # games played on this server
+ASK = b'  <meta name="games" content="games">\n</head>'  # tells the page to send its games (page/share.js)
 PUBLIC = {"/", "/index.html", "/sim_wasm.js", "/video.html", "/gameplay.mp4"}
 PAGE_FILE = re.compile(r"/page/[a-z]+\.(js|css)")  # the only folder served
 
@@ -55,6 +58,7 @@ def progress_page():
         ("Done (commits)", run("git", "log", "-12", "--format=%ad  %s", "--date=format:%d %b %H:%M")),
         ("Uncommitted changes", run("git", "status", "--short") or "none"),
         ("Next version (try it at /next/)", run("git", "-C", NEXT_DIR, "log", "-8", "--format=%ad  %s", "--date=format:%d %b %H:%M", "main..HEAD") or "none"),
+        ("Games people played (scripts/replay.py)", "\n".join(tail(os.path.join(BASE_DIR, "local", "games", "report.txt"), 40)) or "none replayed yet"),
         ("Failed renders", "\n".join(l for l in renders if " FAILED " in l) or "none logged"),
         ("Renders", "\n".join(reversed(renders)) or "none logged yet"),
         ("Files", "\n".join(files)),
@@ -77,6 +81,32 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
+    def do_POST(self):
+        # A recorded game: scripts/replay.py plays it again
+        size = int(self.headers.get("Content-Length") or 0)
+        if not self.path.endswith("/games") or not 0 < size < 100_000:
+            return self.send_error(404)
+        try:
+            game = json.loads(self.rfile.read(size))
+            name = re.fullmatch(r"[0-9a-f]{32}", game["id"])[0]
+            kept = {k: str(game[k]) for k in ("id", "rules", "tape")}
+        except (ValueError, KeyError, TypeError):
+            return self.send_error(400)
+        os.makedirs(GAMES_DIR, exist_ok=True)
+        path = os.path.join(GAMES_DIR, name + ".json")
+        if not os.path.exists(path) or os.path.getsize(path) <= len(json.dumps(kept)):
+            with open(path, "w") as f:
+                json.dump(kept, f)
+        self.send_response(204)
+        self.end_headers()
+
+    def send_bytes(self, data):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        return io.BytesIO(data)
+
     def send_head(self):
         path = self.path.split("?", 1)[0]
         if path == "/progress":
@@ -85,12 +115,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             return None
         if path == "/progress/":
-            data = progress_page().encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers()
-            return io.BytesIO(data)
+            return self.send_bytes(progress_page().encode())
         self.directory = BASE_DIR
         if path == "/next":
             self.send_response(301)
@@ -103,6 +128,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if path not in PUBLIC and not PAGE_FILE.fullmatch(path):
             self.send_error(404)
             return None
+        if path in ("/", "/index.html"):
+            with open(os.path.join(self.directory, "index.html"), "rb") as f:
+                return self.send_bytes(f.read().replace(b"</head>", ASK, 1))
         return super().send_head()
 
 
