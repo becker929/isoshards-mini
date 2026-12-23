@@ -8,7 +8,20 @@ function loadBestDay() {
 const SAVE_KEY = 'isoshards_mini_save_v6';
 function saveGame() {
   if (FILM || !state || !state.machines.length || state.gameOver) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 6, wasm: wasmSim.exportSaveB64(), tape: wasmSim.exportTapeB64(), id: gameId, rules: RULES.id })); } catch {}
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 6, wasm: wasmSim.exportSaveB64(), tape: wasmSim.exportTapeB64(), id: gameId, rules: RULES.id, view: viewNow() })); } catch {}
+}
+// A phone can close the page without warning. The save holds what was on screen too, so coming back looks the same.
+const viewNow = () => (opening > 0 ? null : {
+  camera: cameraNow(), speed: simSpeed, sheet, crew: selectedCrewId,
+  told: { low: ui.low, failing: ui.failing, taughtSurge: ui.taughtSurge, taughtBuild: ui.taughtBuild, step: ui.step },
+});
+function viewBack(v) {
+  Object.assign(ui, v.told);
+  setSimSpeed(v.speed);
+  if (v.crew && getCrew(v.crew)) selectedCrewId = v.crew;
+  if (v.sheet) openSheet(v.sheet);
+  cameraBack(v.camera);
+  if (sheet) liftField();
 }
 function dropSave() { if (!FILM) try { localStorage.removeItem(SAVE_KEY); } catch {} }
 function loadGame(raw = null) {
@@ -21,7 +34,7 @@ function loadGame(raw = null) {
     wasmSim.drainUiEvents();
     readLand();
     syncState();
-    return !state.gameOver ? state : null;
+    return !state.gameOver ? s : null;
   } catch { return null; }
 }
 function saveBestDay(d) { try { localStorage.setItem(BEST_KEY, String(d)); } catch {} }

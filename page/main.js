@@ -112,7 +112,7 @@ function updateHUD() {
     const w = String(i < at ? c.w : i > at ? 0 : Math.round(c.w * state.shiftT / SHIFT_SEC));
     if (c.f.getAttribute('width') !== w) c.f.setAttribute('width', w);
   });
-  noticeChanges();
+  if (!waiting) noticeChanges();
   refreshSheet();
 }
 
@@ -163,6 +163,7 @@ function resetGame() {
   say(world().join('. ').replace(/\. $/, ''), 2.6);
 }
 let opening = 0;
+let waiting = false;
 
 // --- keep the browser's own gestures away ---------------------
 const prevent = (e) => e.preventDefault();
@@ -284,24 +285,26 @@ const savedRaw = FILM ? null : (() => { try { return localStorage.getItem(SAVE_K
 resetGame();
 const kept = savedRaw ? loadGame(savedRaw) : null;
 if (kept) {
-  // Welcome back: paused, with everything as it was
+  // Welcome back: everything as it was, and time waits for the first touch
   opening = 0;
+  waiting = true;
   elToast.className = 'toast';
   ui.toastT = 0;
   resetCamera();
   ui.taughtBuild = ui.taughtSurge = true;
-  keepGoing();
+  if (state.hold) keepGoing();
+  try { if (kept.view) viewBack(kept.view); else if (state.lands.length) wholeBase(); } catch { resetCamera(); }
   updateHUD();
-  saveGame();
-  openSheet({ kind: 'menu', id: 'menu' });
-  if (state.lands.length) wholeBase();
+  say('Welcome back. Tap to go on.', 1e9);
 }
+const goOn = () => { if (waiting) { waiting = false; ui.toastT = 0; } };
+for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, goOn, true);
 for (const [on, ev] of [[document, 'visibilitychange'], [window, 'pagehide']]) on.addEventListener(ev, () => { if (ev === 'pagehide' || document.hidden) { saveGame(); shareGame(); } });
 
-let hudAccum = 0;
+let hudAccum = 0, sinceSave = 0;
 function frame(dt, nowSec) {
   if (opening > 0 && (opening -= dt) <= 0) lookAt(MID, MID, homeZoom());
-  if (opening <= 0 && !(sheet && sheet.kind === 'menu')) for (let i = 0; i < simSpeed; i++) { stepSim(dt, selectedCrewId); stepFx(dt); }
+  if (opening <= 0 && !waiting && !(sheet && sheet.kind === 'menu')) for (let i = 0; i < simSpeed; i++) { stepSim(dt, selectedCrewId); stepFx(dt); }
   for (const p of ui.pops) p.t -= dt;
   ui.pops = ui.pops.filter((p) => p.t > 0);
   if (ui.toastT > -10 && (ui.toastT -= dt) <= 0) elToast.classList.remove('on');
@@ -309,6 +312,7 @@ function frame(dt, nowSec) {
   hudAccum += dt;
   if (hudAccum >= 0.16) { hudAccum = 0; updateHUD(); updateAudio(); }
   renderScene(nowSec);
+  if (!waiting && (sinceSave += dt) >= 1) { sinceSave = 0; saveGame(); }
 }
 
 if (FILM) {

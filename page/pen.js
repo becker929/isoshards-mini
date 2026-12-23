@@ -85,6 +85,16 @@ function stepCamera() {
   if (Math.abs(dx) + Math.abs(dy) < 2 && Math.abs(g.zoom - camZoom) < 0.004) camGoal = null;
 }
 
+// Where you were looking, for the save. Turning the phone moves the middle, so pans are kept as a share of the screen.
+const cameraNow = () => ({ x: camPanX / vw, y: camPanY / vh, yaw: camYaw, turn: camTargetYaw, zoom: camZoom, lift: camLift, goal: camGoal });
+function cameraBack(c) {
+  camPanX = c.x * vw; camPanY = c.y * vh;
+  camYaw = c.yaw; camTargetYaw = c.turn;
+  camZoom = c.zoom;
+  camLift = camLiftTarget = c.lift;
+  camGoal = c.goal;
+  clampPan();
+}
 function resetCamera() {
   camPanX = camPanY = 0;
   camGoal = null;
@@ -133,10 +143,13 @@ const nz = (i) => NOISE[i & 1023];
 let boil = 0;
 let paper = '#fffdf6';
 
-// Marker ink: one flat color plus overlapping diagonal strokes, cached as a pattern
-const PAINTS = new Map();
+// Marker ink: one flat color plus overlapping diagonal strokes, cached as a pattern.
+// Each one is a quarter of a megabyte, so tones come in 16 steps and the cache has a limit:
+// a tone that changed every frame once filled a phone's memory.
+const PAINTS = new Map(), PAINTS_MAX = 200;
 let paintAX = NaN, paintAY = NaN, paintMx = null;
 function paint(color, tone) {
+  tone = Math.round(tone * 16) / 16;
   const key = color + tone;
   let p = PAINTS.get(key);
   if (!p) {
@@ -155,6 +168,7 @@ function paint(color, tone) {
       g.beginPath(); g.moveTo(x - 20, S + 20); g.lineTo(x + S + 20, -20); g.stroke();
     }
     p = ctx.createPattern(c, 'repeat');
+    if (PAINTS.size >= PAINTS_MAX) PAINTS.clear();
     if (paintMx) p.setTransform(paintMx);
     PAINTS.set(key, p);
   }
