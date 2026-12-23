@@ -56,6 +56,7 @@ fn poke(g: &mut Game, d: &mut Rng) {
 
 fn play(seed: i32) -> String {
     let mut g = Game::new(seed);
+    g.settle(seed as u8 % CELLS as u8, 0.05);
     let mut d = Rng::new(seed + 9000);
     let mut out = format!("game {seed}, {} world\n", g.world.kind.as_str());
     let mut seen = 0u32;
@@ -67,10 +68,10 @@ fn play(seed: i32) -> String {
         g.step_sim(0.05, None);
         seen += g.events.len() as u32;
         g.clear_events();
-        if t % 4 == 0 && g.intro_done {
+        if t % 4 == 0 {
             poke(&mut g, &mut d);
         }
-        if t % 1200 == 0 && g.intro_done {
+        if t % 1200 == 0 {
             // A push, so the games get far enough to touch every rule
             g.parts += 45.0;
             g.ore += 6.0;

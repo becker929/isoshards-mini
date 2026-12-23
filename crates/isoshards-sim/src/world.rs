@@ -8,7 +8,6 @@ pub const CELLS: usize = 7;
 pub const NUM_SLOTS: usize = REGIONS * CELLS;
 /// From the middle of one cell to the middle of the next
 pub const CELL: f64 = 4.8;
-pub const HAB_SLOT: u8 = 0;
 /// The home cluster is always region 0, and always in the middle of the page's view
 pub const HOME: u8 = 0;
 pub const HOME_POS: (f64, f64) = (9.0, 9.0);
@@ -50,8 +49,6 @@ pub struct World {
     pub slots: Vec<Slot>,
     /// Bit n: cell n touches this one, also across the edge of a cluster
     pub near: Vec<u64>,
-    /// Where the four first machines stand
-    pub start: [u8; 4],
 }
 
 fn tidy(v: f64) -> f64 {
@@ -129,16 +126,15 @@ impl World {
             for k in 0..CELLS {
                 let (x, z) = if k == 0 { (x, z) } else { at(q + WAYS[k - 1].0, r + WAYS[k - 1].1) };
                 let id = slots.len() as u8;
-                let hab = id == HAB_SLOT;
                 slots.push(Slot {
                     id,
                     region: n as u8,
                     land,
-                    plot: !hab && if land == LandId::Hill { k == 0 } else { !order[..wild].contains(&k) },
+                    plot: if land == LandId::Hill { k == 0 } else { !order[..wild].contains(&k) },
                     x,
                     z,
-                    rx: if hab { 1.42 } else { 0.94 },
-                    rz: if hab { 0.92 } else { 0.94 },
+                    rx: 0.94,
+                    rz: 0.94,
                     px: x,
                     pz: tidy(z + 1.06),
                     wx: x,
@@ -155,10 +151,8 @@ impl World {
                     .fold(0u64, |m, b| m | 1 << b.id)
             })
             .collect();
-        let mut ring = [1u8, 2, 3, 4, 5, 6];
-        rng.shuffle(&mut ring);
         let kind = ALL_WORLDS[rng.idx(ALL_WORLDS.len())];
-        Self { seed, kind, regions, slots, near, start: [ring[0], ring[1], ring[2], ring[3]] }
+        Self { seed, kind, regions, slots, near }
     }
 
     #[inline]
@@ -226,7 +220,7 @@ fn steps_from(nears: &[u16], from: usize) -> Vec<usize> {
 }
 
 pub fn slot_name(id: u8) -> String {
-    if id == HAB_SLOT { "hab".into() } else { format!("s{id}") }
+    format!("s{id}")
 }
 
 #[cfg(test)]

@@ -42,20 +42,24 @@ if command -v node >/dev/null 2>&1; then
     const { loadIsoshardsWasmSimSync } = require("./sim_wasm.js");
     const sim = loadIsoshardsWasmSimSync();
     sim.init(42);
-    while (!sim.readState().introDone) sim.step(0.05);
-    let st = sim.readState();
-    if (!st.introDone || st.machines.length !== 5 || st.crew.length !== 1) {
-      throw new Error("Intro state mismatch: " + JSON.stringify({ introDone: st.introDone, m: st.machines.length, c: st.crew.length }));
-    }
-    // Step 10 seconds so all 3 starter crew arrive and UI events fire
     let uiCount = 0;
+    // Nothing runs until the first base stands
+    for (let i = 0; i < 400; i++) sim.step(0.05);
+    if (sim.readState().introDone || sim.readState().time !== 0) throw new Error("the clock did not wait for the habitat");
+    if (sim.build("s1", "solar") || !sim.build("s0", "hab")) throw new Error("the habitat must come first");
+    ["solar", "filter", "maker", "planter"].forEach((type, i) => { if (!sim.build("s" + (i + 1), type)) throw new Error("cannot build the first " + type); });
+    for (let i = 0; i < 2000 && !sim.readState().introDone; i++) sim.step(0.05);
+    let st = sim.readState();
+    if (!st.introDone || st.machines.length !== 5 || st.crew.length !== 3) {
+      throw new Error("First base mismatch: " + JSON.stringify({ introDone: st.introDone, m: st.machines.length, c: st.crew.length }));
+    }
     for (let i = 0; i < 200; i++) {
       sim.step(0.05, -1);
       uiCount += sim.drainUiEvents().length;
     }
     st = sim.readState();
     if (st.crew.length !== 3 || uiCount === 0) {
-      throw new Error("Post-intro crew/ui mismatch: crew=" + st.crew.length + " ui=" + uiCount);
+      throw new Error("First base crew/ui mismatch: crew=" + st.crew.length + " ui=" + uiCount);
     }
     // Every method the page calls must exist, or a button dies quietly
     const fs = require("fs");
@@ -102,8 +106,9 @@ if command -v node >/dev/null 2>&1; then
         const s = g.readState();
         if (s.gameOver) break;
         if (s.hold) g.keepGoing();
-        const spot = g.world.slots[dice(63)].id;
-        [() => g.build(spot, types[dice(types.length)]), () => g.lookAt(dice(9)), () => g.buyLand(dice(9)), () => g.upgradeSlot(spot), () => g.tuneSlot(spot),
+        const spot = g.world.slots[dice(s.introDone ? 63 : 7)].id;
+        if (!s.machines.length) g.build(spot, "hab");
+        [() => g.build(spot, s.introDone ? types[dice(types.length)] : ["solar", "filter", "maker", "planter", "battery"][dice(5)]), () => g.lookAt(dice(9)), () => g.buyLand(dice(9)), () => g.upgradeSlot(spot), () => g.tuneSlot(spot),
           () => { const m = s.machines.filter((m) => m.condition < 50 || m.telegraph > 0)[0]; if (m) g.assignCrew(dice(3), m.id); },
           () => { if (s.ship) { s.ship.cargo.forEach((c) => g.takeCargo(c.id)); g.takeCrew(0); g.takeDeal(0); } },
           () => { if (s.drops[0]) g.takeDrop(s.drops[0].dropId); }, () => { if (s.ideaPool[0]) g.takeIdea(s.ideaPool[0]); },

@@ -17,7 +17,7 @@
     "full", "warn", "fault", "eclipse", "dawn", "death"
   ];
   const LINKS = ["heat", "shade", "water", "store", "ore", "talk", "garden", "noise"];
-  const TALES = ["land", "joined", "died", "storm", "beacon", "lit", "strong", "cat"];
+  const TALES = ["land", "joined", "died", "storm", "beacon", "lit", "strong", "cat", "landed", "saved", "big"];
   const DEATH_CAUSES = [
     "",
     "The air ran out after the power failed",
@@ -27,7 +27,7 @@
     "The food ran out"
   ];
   // Prices, places, crew and goals all come from the rules (rules_json in Rust)
-  let RULES = null, MACH_TYPES, WEATHER_IDS, CARGO_IDS, IDEA_IDS, GOAL_IDS, CREW_DEFS, HOMES, DEALS;
+  let RULES = null, MACH_TYPES, WEATHER_IDS, CARGO_IDS, IDEA_IDS, GOAL_IDS, CREW_DEFS, DEALS;
   let MACH_IDX, CARGO_IDX, IDEA_IDX;
   // The rules answer in JSON where numbers will not do
   function readText(ex, ptr) {
@@ -44,17 +44,16 @@
     IDEA_IDS = RULES.ideas;
     GOAL_IDS = ids(RULES.goals);
     CREW_DEFS = RULES.crew;
-    HOMES = RULES.homes;
     DEALS = RULES.deals;
     MACH_IDX = index(MACH_TYPES); CARGO_IDX = index(CARGO_IDS); IDEA_IDX = index(IDEA_IDS);
   }
 
-  // Cells are "hab", "s1", "s2"... and clusters of seven cells are "r0", "r1"...
+  // Cells are "s0", "s1", "s2"... and clusters of seven cells are "r0", "r1"...
   function toSlotId(slot) {
     if (typeof slot === "number") return slot | 0;
-    return slot === "hab" ? 0 : /^s\d+$/.test(slot) ? +slot.slice(1) : -1;
+    return /^s\d+$/.test(slot) ? +slot.slice(1) : -1;
   }
-  const slotName = (n) => (n === 0 ? "hab" : "s" + n);
+  const slotName = (n) => "s" + n;
   const toRegion = (r) => (typeof r === "number" ? r | 0 : /^r\d+$/.test(r) ? +r.slice(1) : 255);
 
   function decodeSite(v) {
@@ -169,6 +168,7 @@
     landCost(region) { return this.ex.sim_land_cost(toRegion(region)); }
     canLook(region) { return this.ex.sim_can_look(toRegion(region)) !== 0; }
     canOpen(region) { return this.ex.sim_can_open(toRegion(region)) !== 0; }
+    canPay(ty) { return this.ex.sim_can_pay(MACH_IDX[ty]) !== 0; }
     canLight() { return this.ex.sim_can_light() !== 0; }
     // out: this machine does it to the other one
     links(slot, ty) {
@@ -303,7 +303,6 @@
         const nameId = s[o] | 0;
         const def = CREW_DEFS[nameId];
         const home = s[o + 3] | 0;
-        const hpos = HOMES[home % HOMES.length];
         const targetSlot = s[o + 6] | 0;
         crew[i] = {
           id: "c_" + def[0],
@@ -313,8 +312,6 @@
           spec: KINDS[s[o + 1] | 0],
           trait: TRAIT_IDS[s[o + 2] | 0],
           home,
-          homeX: hpos[0],
-          homeZ: hpos[1],
           alive: s[o + 4] !== 0,
           state: CREW_STATES[s[o + 5] | 0],
           targetId: targetSlot >= 0 ? slotName(targetSlot) : null,
@@ -458,6 +455,8 @@
         lightLow: s[74] !== 0,
         seen: s[72] | 0,
         nearMood: s[73],
+        wishes: [0, 1, 2].map((i) => (s[75] >> i & 1) === 1),
+        helper: s[75] >= 8,
         machines,
         crew,
         lands,

@@ -16,7 +16,7 @@ impl Game {
         if !found {
             home = 0;
         }
-        let (hx, hz) = HOMES[home];
+        let (hx, hz) = self.rest_spot(home as u8);
         let (x, z) = pos.unwrap_or((hx, hz));
         self.crew.push(Crew {
             name_id: def.id,
@@ -68,8 +68,13 @@ impl Game {
             deals: [DEALS[0]; 3],
             deals_len: 0,
         };
+        let mut saved = false;
         match kind {
             ShipKind::Supply => {
+                saved = self.close_call();
+                if saved {
+                    self.note(Tale::Saved, 0);
+                }
                 ship.picks = if self.ran_low { 1 } else { 2 };
                 if self.extras.is_empty() {
                     let mut ex = EXTRAS_ORDER.to_vec();
@@ -89,6 +94,7 @@ impl Game {
                 self.ran_low = false;
                 self.parts += if self.has_idea(IdeaId::Hold) { 24.0 } else { 16.0 };
                 self.fill(Good::H2o, 34.0);
+                self.o2 = self.o2.max(SHIP_AIR);
             }
             ShipKind::Trader => {
                 ship.picks = 3;
@@ -122,7 +128,7 @@ impl Game {
             }
         }
         self.ship = Some(ship);
-        self.push_ui(UI_SAY, 3.0, kind as u8 as f64, 0.0, 3.6, 0.0);
+        self.push_ui(UI_SAY, if saved { 17.0 } else { 3.0 }, kind as u8 as f64, 0.0, 3.6, 0.0);
         self.emit(SimEvent::Sound(Sound::Dawn));
     }
 
@@ -150,6 +156,9 @@ impl Game {
         }
         if SUPPLY_AT.contains(&at) {
             self.open_window(ShipKind::Supply);
+            if self.shift == BIG_SHIFT {
+                self.land_big_ship();
+            }
         }
         if CREW_AT.contains(&at) {
             self.open_window(ShipKind::Crew);
@@ -244,7 +253,7 @@ impl Game {
                     let x = HOME_POS.0 + (self.rng.next_f64() - 0.5) * 13.0;
                     let z = HOME_POS.1 + (self.rng.next_f64() - 0.5) * 13.0;
                     let near_slot = self.world.slots[1..CELLS].iter().any(|p| hypot(p.x - x, p.z - z) < 1.9);
-                    let near_hab = hypot(x - HOME_POS.0, z - HOME_POS.1) < 2.4;
+                    let near_hab = self.hab().is_some_and(|m| hypot(x - m.x, z - m.z) < 2.4);
                     let near_drop = self.drops.iter().any(|d| hypot(d.x - x, d.z - z) < 1.5);
                     if near_slot || near_hab || near_drop {
                         continue;
@@ -297,8 +306,9 @@ impl Game {
             return;
         }
         c.wait = 3.0 + self.rng.next_f64() * 9.0;
-        c.tx = 6.2 + self.rng.next_f64() * 5.6;
-        c.tz = 10.9 + self.rng.next_f64() * 1.4;
+        let (hx, hz) = self.hab().map_or(HOME_POS, |m| (m.x, m.z));
+        c.tx = hx - 2.8 + self.rng.next_f64() * 5.6;
+        c.tz = hz + 1.9 + self.rng.next_f64() * 1.4;
         self.cat = Some(c);
     }
 
@@ -416,69 +426,6 @@ impl Game {
             self.send_home(wi);
             self.assign_crew_to_slot(fi, m.slot_id, false);
         }
-    }
-
-    pub(crate) fn step_intro(&mut self, dt: f64) {
-        let (ty, slot_id) = match self.bot.queue_idx {
-            0 => (MachType::Hab, HAB_SLOT),
-            n => (FIRST_MACHINES[n - 1], self.world.start[n - 1]),
-        };
-        let s = *self.world.slot(slot_id);
-        if self.bot.state == BotState::Fly {
-            if !fly_to(
-                &mut self.bot.x,
-                &mut self.bot.z,
-                s.x - s.rx - 0.55,
-                s.z + s.rz * 0.4,
-                8.0,
-                dt,
-            ) {
-                return;
-            }
-            self.bot.state = BotState::Weld;
-            let placed = self.place_machine(ty, slot_id, 0);
-            self.bot.target = Some(SiteId::Machine(placed));
-            self.bot.intro_t = 0.0;
-            let qidx = self.bot.queue_idx;
-            self.push_ui(UI_SAY, 0.0, qidx as f64, 0.0, 2.4, 0.0);
-        }
-        let Some(SiteId::Machine(tid)) = self.bot.target else {
-            return;
-        };
-        let mi = self.machine_idx(tid).unwrap();
-        let (mx, mz, mrx, mrz, mkind, banim) = (
-            self.machines[mi].x,
-            self.machines[mi].z,
-            self.machines[mi].rx,
-            self.machines[mi].rz,
-            self.machines[mi].kind,
-            self.machines[mi].build_anim,
-        );
-        if orbit_bot(&mut self.bot, mx, mz, mrx, mrz, dt) {
-            self.push_ui(UI_SPARKS, COL_STAR as f64, 2.0, mx, 0.4 + banim * 0.6, mz);
-            self.emit(SimEvent::Sound(Sound::Weld));
-        }
-        self.bot.intro_t += dt;
-        self.machines[mi].build_anim = (0.05 + self.bot.intro_t / 1.7).min(1.0);
-        if self.bot.intro_t < 1.9 {
-            return;
-        }
-        self.machines[mi].condition = 92.0;
-        self.machines[mi].bump = 0.7;
-        self.relink();
-        self.push_ui(UI_PING, mkind as u8 as f64, 0.0, mx, 0.0, mz);
-        self.emit(SimEvent::Sound(Sound::Build));
-        self.bot.queue_idx += 1;
-        self.bot.state = BotState::Fly;
-        if self.bot.queue_idx <= FIRST_MACHINES.len() {
-            return;
-        }
-        self.bot.state = BotState::Idle;
-        self.intro_done = true;
-        self.add_crew(FIRST_CREW[0], None);
-        self.crew_intro_idx = 1;
-        self.crew_intro_timer = 2.6;
-        self.push_ui(UI_SAY, 1.0, 0.0, 0.0, 3.0, 0.0);
     }
 
     #[inline]
@@ -877,23 +824,10 @@ impl Game {
         self.held_crew = held_crew;
         self.step_effects(dt);
         if !self.intro_done {
-            self.step_intro(dt);
+            self.step_landing(dt);
             return;
         }
         self.time += dt;
-        if self.crew_intro_idx < FIRST_CREW.len() {
-            self.crew_intro_timer -= dt;
-            if self.crew_intro_timer <= 0.0 {
-                let def = FIRST_CREW[self.crew_intro_idx];
-                self.crew_intro_idx += 1;
-                self.add_crew(def, None);
-                self.emit(SimEvent::Sound(Sound::Tap));
-                self.crew_intro_timer = 2.6;
-                if self.crew_intro_idx == FIRST_CREW.len() {
-                    self.push_ui(UI_SAY, 2.0, 0.0, 0.0, 3.0, 0.0);
-                }
-            }
-        }
         if let Some(ref mut s) = self.ship {
             s.t += dt;
         }
@@ -924,15 +858,9 @@ impl Game {
         {
             self.emit(SimEvent::Low);
         }
-        if self.crew_intro_idx > 0 && alive == 0 {
+        if alive == 0 {
             self.game_over = true;
             self.emit(SimEvent::Over);
-        }
-    }
-
-    pub fn fast_forward_intro(&mut self, dt: f64) {
-        while !self.intro_done && !self.game_over {
-            self.step_sim(dt, None);
         }
     }
 }

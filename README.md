@@ -9,10 +9,14 @@ Or download the repo and open `index.html` in a browser. Nothing to install.
 ## How it plays
 Keep the crew alive, open up the land around you, and light the beacon. Every game has its own land.
 
+**The start.** Three people land with a pile of crates. Place the habitat on any plot at home, then build something for power, water, air and food. Time waits until that first base stands, and everyone helps, so building is quick. Then the lander leaves.
+
+**The big ship.** It comes on day 10 and hopes for three things: open land, a strong machine, and a crew of five. Each one is worth 20 parts, and all three get you a faster builder.
+
 | Resource | How it flows |
 | --- | --- |
 | Power | A stream. Sun, wind or steam, and batteries keep some for the night. |
-| Water | A loop. Crew drink it, a filter or still cleans it, and some is always lost. Ice drills and dew nets add new water. |
+| Water | A loop. Crew drink it, a filter or still cleans it, and some is always lost. Farms keep what they drink. The bar shows used water beside the clean. Ice drills and dew nets add new water. |
 | Air | Made from water. |
 | Food | Comes in harvests. Farms drink water. |
 | Parts | Come by ship, from goals, and from a workshop. They pay for building and land. |

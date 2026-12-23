@@ -78,13 +78,12 @@ pub fn rules_json() -> String {
         format!("{{\"give\":{},\"get\":{}}}", goods(d.give_good, d.give_amt), goods(d.get_good, d.get_amt))
     });
     format!(
-        "{{\"id\":\"{RULES_ID}\",\"shiftSec\":{SHIFT_SEC},\"dayShifts\":{DAY_SHIFTS},\"cycle\":{CYCLE},\"supplyAt\":{SUPPLY_AT:?},\"crewAt\":{CREW_AT:?},\
+        "{{\"id\":\"{RULES_ID}\",\"shiftSec\":{SHIFT_SEC},\"dayShifts\":{DAY_SHIFTS},\"cycle\":{CYCLE},\"supplyAt\":{SUPPLY_AT:?},\"crewAt\":{CREW_AT:?},\"bigShift\":{BIG_SHIFT},\"bigParts\":{BIG_PARTS},\
          \"beaconStages\":{BEACON_STAGES},\"lightSec\":{LIGHT_SEC},\"worn\":{WORN},\"levels\":{LEVELS:?},\"low\":{{{low_marks}}},\
-         \"partsPos\":{},\"shipPos\":{},\"types\":{{{types}}},\"lands\":{lands},\"homes\":{},\
+         \"partsPos\":{},\"shipPos\":{},\"types\":{{{types}}},\"lands\":{lands},\
          \"crew\":{crew},\"cargo\":{cargo},\"deals\":{deals},\"ideas\":{},\"goals\":{},\"weather\":{}}}",
         pair(PARTS_POS),
         pair(SHIP_POS),
-        list(HOMES, pair),
         list(ALL_IDEAS, |i| format!("\"{}\"", i.as_str())),
         list(GOALS, |(g, pay)| format!("{{\"id\":{},\"pay\":{}}}", low(g), pay)),
         list(

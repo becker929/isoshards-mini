@@ -746,7 +746,21 @@ PLAYER_JS = r"""
 
   function think() {
     const s = S();
-    if (!s.introDone || G.sheet || film.queue.length || film.gesture) return;
+    if (G.sheet || film.queue.length || film.gesture) return;
+    if (!s.introDone) {
+      // Everyone has landed: build the first base
+      if (s.machines.some(G.workLeft)) return;
+      const pad = (id) => tap({ kind: 'pad', id });
+      if (!G.habitat()) { pad(G.plots()[0].id); after(1.6, () => press('.cards .card')); film.nextMove = film.clock + 2.4; return; }
+      const need = G.missing()[0];
+      if (!need) return;
+      pad(freePlots()[0].id);
+      after(0.8, () => press('.needs .card', [...G.KINDS, 'work', 'home'].indexOf(need)));
+      after(1.6, () => press('.cards .card', 0));
+      after(2.6, () => press('.cards .card', 0));
+      film.nextMove = film.clock + 3;
+      return;
+    }
     // The tour, one beat at a time. In between, the player just plays.
     const calm = !s.machines.some((m) => m.telegraph > 0) && s.nextFaultTimer > 3.5;
     const beat = BEATS[film.beat];
@@ -790,8 +804,7 @@ PLAYER_JS = r"""
 
   film.start = (scenario) => {
     if (scenario !== 'default') {
-      let n = 0;
-      while ((!S().introDone || S().crew.length < 3) && n++ < 4000) G.stepSim(0.03);
+      G.stage('settle');
       film.sfx.length = 0;
       G.stage('home');
     }

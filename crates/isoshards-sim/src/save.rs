@@ -3,7 +3,7 @@
 use crate::*;
 
 const SAVE_MAGIC: [u8; 4] = *b"ISOS";
-const SAVE_VERSION: u16 = 5;
+const SAVE_VERSION: u16 = 6;
 
 struct BinWriter {
     buf: Vec<u8>,
@@ -24,10 +24,8 @@ impl BinWriter {
         self.f64(b.z);
         self.f64(b.y);
         self.u8(b.state as u8);
-        self.u32(b.queue_idx as u32);
         self.f64(b.build_timer);
         self.f64(b.weld_tick);
-        self.f64(b.intro_t);
         match b.target {
             None => { self.u8(0); self.u8(0); }
             Some(SiteId::Machine(s)) => { self.u8(1); self.u8(s); }
@@ -65,10 +63,8 @@ impl<'a> BinReader<'a> {
             2 => BotState::Weld,
             _ => return None,
         };
-        let queue_idx = self.u32()? as usize;
         let build_timer = self.f64()?;
         let weld_tick = self.f64()?;
-        let intro_t = self.f64()?;
         let t_kind = self.u8()?;
         let t_val = self.u8()?;
         let target = match t_kind {
@@ -77,7 +73,7 @@ impl<'a> BinReader<'a> {
             2 => Some(SiteId::Land(Some(t_val).filter(|&r| (r as usize) < REGIONS)?)),
             _ => return None,
         };
-        Some(Bot { x, z, y, state, queue_idx, build_timer, weld_tick, intro_t, target })
+        Some(Bot { x, z, y, state, build_timer, weld_tick, target })
     }
 }
 
@@ -156,8 +152,7 @@ impl Game {
         w.f64(self.eclipse_mix);
         w.bool(self.game_over);
         w.bool(self.intro_done);
-        w.u32(self.crew_intro_idx as u32);
-        w.f64(self.crew_intro_timer);
+        w.bool(self.helper);
 
         w.f64(self.pwr);
         w.f64(self.h2o);
@@ -361,8 +356,7 @@ impl Game {
         let eclipse_mix = r.f64()?;
         let game_over = r.bool()?;
         let intro_done = r.bool()?;
-        let crew_intro_idx = r.u32()? as usize;
-        let crew_intro_timer = r.f64()?;
+        let helper = r.bool()?;
 
         let pwr = r.f64()?;
         let h2o = r.f64()?;
@@ -492,7 +486,7 @@ impl Game {
                 path[i] = (r.f64()?, r.f64()?);
             }
             let home = r.u8()?;
-            let (home_x, home_z) = HOMES[(home as usize) % HOMES.len()];
+            let (home_x, home_z) = rest_spot(&machines, home);
             let x = r.f64()?;
             let z = r.f64()?;
             let hp = r.f64()?;
@@ -652,8 +646,7 @@ impl Game {
             eclipse_mix,
             game_over,
             intro_done,
-            crew_intro_idx,
-            crew_intro_timer,
+            helper,
             pwr,
             h2o,
             o2,
@@ -717,7 +710,7 @@ mod tests {
     fn save_load_exact_roundtrip() {
         let mut g = Game::new(42);
         g.record_ui_events = true;
-        g.fast_forward_intro(0.05);
+        g.settle(2, 0.05);
         for _ in 0..1500 {
             g.step_sim(0.05, None);
             g.clear_ui_events();
@@ -729,7 +722,7 @@ mod tests {
             g.step_sim(0.05, None);
         }
         assert!(g.buy_land(next));
-        let free = (1..CELLS as u8).find(|&s| g.get_machine(s).is_none()).unwrap();
+        let free = (0..CELLS as u8).find(|&s| g.get_machine(s).is_none()).unwrap();
         assert!(g.build(free, MachType::Battery));
         for _ in 0..400 {
             g.step_sim(0.05, None);

@@ -36,6 +36,9 @@ Do not ask for permission to choose improvements unless genuinely blocked. Execu
 - **Plain words**: power, water, air, food, parts. Short sentences.
 - **Building** (the designer, 21 Dec 2026): every problem has a cheap, weaker option and a strong, expensive one. Building goes through a menu and is slow. No pushing machines around.
 - **Time** (same request): shift < day < delivery window < crew transfer window. Keep that nesting (`SHIFT_SEC`, `DAY_SHIFTS`, `SUPPLY_AT`, `CREW_AT`).
+- **The start** (same designer, 22 Dec 2026): the game never sets things up for you. You land with supplies and build everything, the habitat too. Nothing can go wrong before the first base stands, and the crates always hold enough to finish it.
+- **Close calls** (same day): being saved by a supply ship was the best moment of a real game. A ship must be able to save people who are still alive, and the story tells it.
+- **Say why**: filters cannot help when no used water is left. A real game was lost with three idle filters, because nothing showed it.
 - **Flow**: resources should differ in how they move (stream, loop, converted, harvest, shipped), not just in color. Numbers are in `MACH_SPECS` and `step_flow` in the Rust rules.
 - **Audio** (the designer, 21 Dec 2026): warm, cozy lofi energy—never harsh 8-bit square/sawtooth waves or stiff classical themes. Both `page/sound.js` (Web Audio API) and `render_video.py` (44.1 kHz stereo Python stdlib, lines 32–529, 192 kbps AAC) share **"Paper Orbit"** (96 BPM, 16-bar / 40s Fmaj9 groove with Rhodes, rosewood marimba A/B melody, warm bass, and soft brushed percussion) plus 13 harmonic F-major-pentatonic tactile SFX (`tap`, `dispatch`, `weld`, `repair`, `defuse`, `build`, `crate`, `full`, `warn`, `fault`, `eclipse`, `dawn`, `death`). Keep `index.html` and `render_video.py` audio in sync; `index.html` also adapts the music low-pass filter to `state.eclipseMix` and ducks on pause via `updateAudio()`.
 - **Land** (the designer, 22 Dec 2026): each game has one finite land mass, and home starts somewhere random in it. Expanding means unlocking and preparing (gridding) ground that is already there, never creating it. It costs resources and time.
@@ -48,7 +51,7 @@ Do not ask for permission to choose improvements unless genuinely blocked. Execu
   - `--ladder --person` plays the whole game with slow, human-like hands. Trust it over the perfect players: they never miss a surge, so surges only make them rich.
   - `--evolve-all --person` searches for the best plans for the whole game (about 30 seconds).
   - `--evolve` is a faster, older search. It knows only the small machines: no land, ideas or beacon.
-  - 22 Dec 2026 result, slow hands, 240 seeds, stopped at day 60 (medians): strong machines and no new land last 48 days, a sensible plan that expands reaches 60, and one that ignores neighbors 58. Going for the beacon wins 90% of games, around day 26: 79% on stormy worlds, 90 to 95% on the others. Evolved plans can stay home for all 60 days, and that is fine.
+  - 22 Dec 2026 result with the build-it-yourself start, slow hands, 240 seeds, stopped at day 60 (medians): cheap machines and no new land last 9 days, strong ones 60, a sensible plan that expands 51, and one that ignores neighbors 48. Going for the beacon wins 95% of games, around day 26, and 94 to 97% in every kind of world. Evolved plans can stay home for all 60 days, and that is fine.
 
 ## 3. Performance and Stack
 - Smooth per-frame `stepSim(dt)` (`dt <= 0.05`). No `backdrop-filter`, no `ctx.setLineDash`, no per-frame gradients.

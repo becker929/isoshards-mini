@@ -89,8 +89,8 @@ impl Game {
             kind: t.kind,
             x: s.x,
             z: s.z,
-            rx: s.rx,
-            rz: s.rz,
+            rx: if ty == MachType::Hab { 1.42 } else { s.rx },
+            rz: if ty == MachType::Hab { 0.92 } else { s.rz },
             px: s.px,
             pz: s.pz,
             wx: s.wx,
@@ -112,6 +112,11 @@ impl Game {
             next: None,
         };
         self.machines.push(m);
+        if ty == MachType::Hab {
+            for ci in 0..self.crew.len() {
+                (self.crew[ci].home_x, self.crew[ci].home_z) = self.rest_spot(self.crew[ci].home);
+            }
+        }
         self.relink();
         s.id
     }
@@ -119,7 +124,7 @@ impl Game {
     pub fn build(&mut self, slot_id: u8, ty: MachType) -> bool {
         let t = ty.spec();
         if self.get_machine(slot_id).is_some()
-            || self.parts < t.cost
+            || !self.can_pay(ty)
             || !self.allowed(ty, slot_id)
         {
             return false;
@@ -137,7 +142,7 @@ impl Game {
             return false;
         };
         let m = self.machines[mi];
-        if !self.can_tune(&m) || m.next.is_some() || m.build_left > 0.0 || !self.can_pay_tune(&m) {
+        if self.landing() || !self.can_tune(&m) || m.next.is_some() || m.build_left > 0.0 || !self.can_pay_tune(&m) {
             return false;
         }
         let secs = self.build_secs(1 + m.tune);
@@ -169,7 +174,7 @@ impl Game {
             return false;
         };
         let paid = self.upgrade_cost(&m);
-        if m.next.is_some() || m.build_left > 0.0 || self.parts < paid {
+        if self.landing() || m.next.is_some() || m.build_left > 0.0 || self.parts < paid {
             return false;
         }
         let secs = self.build_secs(up_ty.spec().shifts);
@@ -193,7 +198,7 @@ impl Game {
         let Some(mi) = self.machine_idx(slot_id) else {
             return false;
         };
-        if self.machines[mi].kind == Kind::Hab {
+        if self.landing() || self.machines[mi].kind == Kind::Hab {
             return false;
         }
         self.parts += Self::scrap_value(&self.machines[mi]);
@@ -211,7 +216,7 @@ impl Game {
     }
 
     pub fn assign_crew_to_slot(&mut self, ci: usize, slot_id: u8, play_sfx: bool) -> bool {
-        if ci >= self.crew.len() || !self.crew[ci].alive {
+        if self.landing() || ci >= self.crew.len() || !self.crew[ci].alive {
             return false;
         }
         let Some(mi) = self.machine_idx(slot_id) else {
@@ -260,7 +265,7 @@ impl Game {
     }
 
     pub fn send_home(&mut self, ci: usize) {
-        if let Some(hab) = self.machines.first() {
+        if let Some(hab) = self.hab() {
             let slot_id = hab.slot_id;
             self.assign_crew_to_slot(ci, slot_id, false);
         }

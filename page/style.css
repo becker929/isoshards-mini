@@ -75,6 +75,10 @@ canvas { position: fixed; top: 0; left: 0; display: block; }
   transition: width 0.3s linear; /* never scale it: the stripes would slide and flicker */
   background: repeating-linear-gradient(115deg, var(--c) 0 5px, color-mix(in srgb, var(--c) 78%, white) 5px 8px);
 }
+/* Used water, waiting to be cleaned */
+#s-h2o .bar { display: flex; }
+.bar u { flex: none; height: 100%; transition: width 0.3s linear; background: repeating-linear-gradient(65deg, #93a06b 0 3px, #dfe3cc 3px 6px); }
+.calendar.need .crate { fill: var(--bad); }
 .stock.low { color: var(--bad); animation: worry 0.7s ease-in-out infinite alternate; }
 .stock.low .bar { border-color: var(--bad); }
 @keyframes worry { from { transform: rotate(-2deg); } to { transform: rotate(2deg) scale(1.05); } }
@@ -166,6 +170,8 @@ canvas { position: fixed; top: 0; left: 0; display: block; }
 .goals { display: grid; gap: 4px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 17px; line-height: 1.25; }
 .goals li { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: start; }
 .goals li::before { content: ""; width: 15px; height: 15px; margin-top: 3px; border: 2px solid var(--ink); border-radius: 47% 53% 50% 50% / 52% 48% 53% 47%; }
+.wishes .done::before { background: var(--food); }
+.sheet h3 { margin: 14px 0 0; font-size: 18px; font-weight: 400; }
 .goals b { font-weight: 400; color: var(--soft); white-space: nowrap; }
 .cards .card { display: flex; align-items: center; gap: 10px; padding: 4px 14px 4px 6px; }
 .card {

@@ -5,23 +5,23 @@ function loadBestDay() {
   try { return Math.max(1, parseInt(localStorage.getItem(BEST_KEY) || '1', 10) || 1); } catch { return 1; }
 }
 // The whole base is plain data, so a run survives closing the page
-const SAVE_KEY = 'isoshards_mini_save_v5';
+const SAVE_KEY = 'isoshards_mini_save_v6';
 function saveGame() {
-  if (FILM || !state || !state.introDone || state.crew.length < 3 || state.gameOver) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 5, wasm: wasmSim.exportSaveB64(), tape: wasmSim.exportTapeB64(), id: gameId, rules: RULES.id })); } catch {}
+  if (FILM || !state || !state.machines.length || state.gameOver) return;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 6, wasm: wasmSim.exportSaveB64(), tape: wasmSim.exportTapeB64(), id: gameId, rules: RULES.id })); } catch {}
 }
 function dropSave() { if (!FILM) try { localStorage.removeItem(SAVE_KEY); } catch {} }
 function loadGame(raw = null) {
   try {
     const s = JSON.parse(raw ?? localStorage.getItem(SAVE_KEY));
-    if (!s || s.v !== 5 || typeof s.wasm !== 'string') return null;
+    if (!s || s.v !== 6 || typeof s.wasm !== 'string') return null;
     if (!wasmSim.importSaveB64(s.wasm)) return null;
     // A recording holds for one set of rules. After a change the game goes on without one.
     if (s.id && s.rules === RULES.id && wasmSim.resumeTapeB64(s.tape)) gameId = s.id;
     wasmSim.drainUiEvents();
     readLand();
     syncState();
-    return state.introDone && !state.gameOver ? state : null;
+    return !state.gameOver ? state : null;
   } catch { return null; }
 }
 function saveBestDay(d) { try { localStorage.setItem(BEST_KEY, String(d)); } catch {} }
@@ -121,11 +121,11 @@ function hitTest(sx, sy) {
   };
   for (const c of state.crew) if (c.alive) test('crew', c.id, projectX(c.x, c.z), projectY(c.x, 0, c.z) - 20 * M.crewS, 34);
   for (const m of state.machines) {
-    if (state.introDone) test('mach', m.id, projectX(m.x, m.z), projectY(m.x, 0.6, m.z), 38 + m.rx * M.tileW * 0.4, selectedCrewId ? 0.6 : 1);
+    test('mach', m.id, projectX(m.x, m.z), projectY(m.x, 0.6, m.z), 38 + m.rx * M.tileW * 0.4, selectedCrewId ? 0.6 : 1);
   }
   for (const d of state.drops) if (d.y <= 0) test('drop', d.id, projectX(d.x, d.z), projectY(d.x, 0.2, d.z), 34, 0.7);
   if (state.cat) test('cat', 'cat', projectX(state.cat.x, state.cat.z), projectY(state.cat.x, 0.3, state.cat.z), 22);
-  if (state.introDone) for (const s of plots()) if (!getMachine(s.id)) test('pad', s.id, projectX(s.x, s.z), projectY(s.x, 0, s.z), 40);
+  for (const s of plots()) if (!getMachine(s.id)) test('pad', s.id, projectX(s.x, s.z), projectY(s.x, 0, s.z), 40);
   if (state.parts > 0) test('parts', 'parts', projectX(PARTS_POS.x, PARTS_POS.z), projectY(PARTS_POS.x, 0.3, PARTS_POS.z), 26);
   if (state.ship && state.ship.picks > 0 && shipDown() > 0.5) test('ship', 'ship', projectX(SHIP_POS.x, SHIP_POS.z), projectY(SHIP_POS.x, 1.1, SHIP_POS.z), 58);
   // Land is big, so it only answers when nothing smaller was hit
@@ -143,6 +143,8 @@ function tapEntity(e) {
   // A waiting ship is news, so one tap opens it
   if (e.kind === 'ship') { selectedCrewId = null; SFX.tap(); openSheet(e); return; }
   if (e.kind === 'drop') { takeDrop(state.drops.find((d) => d.id === e.id)); return; }
+  // The first base: every plot is an invitation
+  if (e.kind === 'pad' && landing()) { selectedCrewId = null; SFX.tap(); openSheet(e); return; }
   if (e.kind === 'cat') { petCat(); nameTag(e); SFX.tap(); return; }
   // So is a new idea
   if (e.kind === 'mach' && !selectedCrewId && ideaReady() && getMachine(e.id).type === 'lab') { SFX.tap(); openSheet({ kind: 'idea', id: 'idea' }); return; }
@@ -191,6 +193,9 @@ const whole = (n) => Math.max(1, Math.ceil(n / SHIFT_SEC - 0.02));
 const trend = (k) => (state.flow[k] > 0.12 ? ' ↑' : state.flow[k] < -0.12 ? ' ↓' : '');
 const stockMeter = (k) => [WORD[k], stockPct(k), HUE[k], trend(k)];
 const an = (name) => (/^[aeiou]/i.test(name) ? 'an ' : 'a ') + name.toLowerCase();
+// Water people have used. A filter can clean it, and nothing else can use it.
+const usedPct = () => Math.min(100 - stockPct('h2o'), state.used / capOf('h2o') * 100);
+const usedMeter = () => ['Used water', usedPct(), HUE.used];
 const moodMeter = () => ['Mood', state.mood, HUE.home];
 
 function doing(c) {
@@ -247,7 +252,8 @@ function describe(e) {
     return {
       title: `Day ${state.day}, ${['morning', 'afternoon', 'night'][state.shift % DAY_SHIFTS]}`, color: HUE.star,
       line: `${world()[0]}. ${world()[1]} Supply ship in ${shiftsWord(s)}. Crew shuttle in ${shiftsWord(c)}.${weatherLine()}`,
-      meters: [...KINDS.map(stockMeter), moodMeter()], acts: [],
+      meters: [...KINDS.flatMap((k) => (k === 'h2o' ? [stockMeter(k), usedMeter()] : [stockMeter(k)])), moodMeter()], acts: [],
+      wishes: bigShipIn() > 0 ? WISHES.map((w, i) => [w, state.wishes[i]]) : [],
       goals: GOALS.filter((g) => !state.done.includes(g.id)).slice(0, 3).map((g) => [g.text, `+${g.pay}`]),
     };
   }
@@ -323,24 +329,29 @@ function describe(e) {
   }
   if (e.kind === 'pad') {
     if (getMachine(e.id) || !regionOpen(regionOf(slotOf(e.id).region))) return null;
+    if (!habitat()) {
+      e.pick = 'hab';
+      return { title: 'Habitat', color: HUE.hab, line: '', meters: [], acts: [], cards: [{ img: machineThumb('hab'), name: 'Put it here', line: 'Everyone sleeps here. It likes quiet neighbors.', picked: true, side: 'Build it', color: HUE.hab, go: () => { if (build(e.id, 'hab')) closeSheet(); } }] };
+    }
     const kinds = Object.keys(OPTIONS).filter((k) => OPTIONS[k].some((id) => allowed(id, e.id)));
     if (kinds.length === 1) e.need = kinds[0];
     if (!e.need) {
       return {
         title: 'What do you need?', color: HUE.star, line: '', meters: [], acts: [],
-        cards: kinds.map((k) => ({ need: k, name: WORD[k] + (KINDS.includes(k) ? trend(k) : ''), pct: k === 'home' ? state.mood : KINDS.includes(k) ? stockPct(k) : null, color: HUE[k], go: () => { e.need = k; } })),
+        cards: kinds.map((k) => ({ need: k, poor: landing() && !missing().includes(k), name: WORD[k] + (KINDS.includes(k) ? trend(k) : ''), pct: k === 'home' ? state.mood : KINDS.includes(k) ? stockPct(k) : null, color: HUE[k], go: () => { e.need = k; } })),
       };
     }
     const queue = sites().length >= builders().length;
     const list = OPTIONS[e.need].filter((id) => allowed(id, e.id)).sort((a, b) => !!TYPES[b].land - !!TYPES[a].land);
     return {
       title: WORD[e.need], color: HUE[e.need],
-      line: queue ? `You have ${state.parts} parts. The builder is busy, so this will wait.` : `You have ${state.parts} parts.`,
-      meters: [],
+      line: landing() ? `You have ${state.parts} parts. Everyone helps, so building is quick.` : queue ? `You have ${state.parts} parts. The builder is busy, so this will wait.` : `You have ${state.parts} parts.`,
+      meters: e.need === 'h2o' && !landing() ? [stockMeter('h2o'), usedMeter()] : [],
       cards: list.map((id) => {
         const t = TYPES[id], sum = linksAt(e.id, id).reduce((n, l) => n + l.gain + l.mood / 40, 0), picked = e.pick === id;
         // The first tap sketches it on the plot, with lines to its neighbors. The second one pays.
-        return { img: machineThumb(id), name: t.name, line: t.line, mark: sum > 0.01 ? 'good' : sum < -0.01 ? 'bad' : '', picked, side: picked && state.parts >= t.cost ? 'Build it' : `${t.cost} parts`, small: shiftsWord(t.shifts), color: HUE[t.kind], poor: state.parts < t.cost, go: () => { if (!picked) e.pick = id; else if (build(e.id, id)) closeSheet(); } };
+        const dry = t.keeps && !landing() && state.used < 3 && hasRunning('filter');
+        return { img: machineThumb(id), name: t.name, line: dry ? 'No used water is waiting for it now.' : t.line, mark: dry ? 'bad' : sum > 0.01 ? 'good' : sum < -0.01 ? 'bad' : '', picked, side: state.parts >= t.cost && !canPay(id) ? 'Basics first' : picked && canPay(id) ? 'Build it' : `${t.cost} parts`, small: landing() ? '' : shiftsWord(t.shifts), color: HUE[t.kind], poor: !canPay(id), go: () => { if (!picked) e.pick = id; else if (build(e.id, id)) closeSheet(); } };
       }),
       acts: kinds.length > 1 ? [['Back', () => { e.need = e.pick = null; }]] : [],
     };
@@ -416,7 +427,7 @@ function refreshSheet() {
   const d = describe(sheet);
   if (!d) { closeSheet(); return; }
   const cards = d.cards || [];
-  const key = [sheet.kind, d.title, d.meters.map((m) => m[0]), d.acts.map((a) => a[0] + !!a[3]), cards.map((c) => (c.need || c.name) + !!c.off + !!c.poor + !!c.picked + (c.mark || '')), (d.goals || []).join()].join('|');
+  const key = [sheet.kind, d.title, d.meters.map((m) => m[0]), d.acts.map((a) => a[0] + !!a[3]), cards.map((c) => (c.need || c.name) + !!c.off + !!c.poor + !!c.picked + (c.mark || '')), (d.goals || []).join(), (d.wishes || []).join()].join('|');
   if (key !== sheetKey) {
     sheetKey = key;
     elSheet.style.setProperty('--c', d.color);
@@ -472,6 +483,11 @@ function refreshSheet() {
       if (sameList) list.scrollTop = listTop;
       list.onscroll = more;
       more();
+    }
+    if (d.wishes && d.wishes.length) {
+      add('h3', '', `Big ship on day 10: ${BIG_PARTS} parts for each, and a faster builder for all three`);
+      const ul = add('ul', 'goals wishes');
+      for (const [text, done] of d.wishes) { const li = add('li', done ? 'done' : '', '', ul); add('span', '', text, li); }
     }
     if (d.goals && d.goals.length) {
       const ul = add('ul', 'goals');

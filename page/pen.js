@@ -11,7 +11,7 @@ let dpr = 1;
 let phone = false;
 
 const INK = '#2b2a33';
-const HUE = { h2o: '#3b82d6', o2: '#a08ae6', bio: '#3fa35b', pwr: '#f08a24', hab: '#e8707a', home: '#e8707a', work: '#d9a21b', ice: '#8cc4ec', crew: '#e58fb5', star: '#f5c022', bad: '#e0453f', grey: '#a5a3ae' };
+const HUE = { used: '#93a06b', h2o: '#3b82d6', o2: '#a08ae6', bio: '#3fa35b', pwr: '#f08a24', hab: '#e8707a', home: '#e8707a', work: '#d9a21b', ice: '#8cc4ec', crew: '#e58fb5', star: '#f5c022', bad: '#e0453f', grey: '#a5a3ae' };
 // Darker versions for text on paper (4.5:1 or better)
 const TEXT_HUE = { h2o: '#1f5fae', o2: '#6247bd', bio: '#24743d', pwr: '#a85208', hab: '#b03a46', home: '#b03a46', work: '#7d5a00', crew: '#6a41b5', star: '#8a6400', bad: '#b3261e', ink: INK };
 const WORD = { h2o: 'Water', o2: 'Air', bio: 'Food', pwr: 'Power', work: 'Tools', home: 'People' };

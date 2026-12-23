@@ -10,7 +10,7 @@
 const W = window.IsoshardsWasm;
 const wasmSim = W.loadIsoshardsWasmSimSync();
 const RULES = wasmSim.rules;
-const { shiftSec: SHIFT_SEC, dayShifts: DAY_SHIFTS, cycle: CYCLE, supplyAt: SUPPLY_AT, crewAt: CREW_AT, low: LOW, beaconStages: BEACON_STAGES, levels: LEVELS, lightSec: LIGHT_SEC } = RULES;
+const { shiftSec: SHIFT_SEC, dayShifts: DAY_SHIFTS, cycle: CYCLE, supplyAt: SUPPLY_AT, crewAt: CREW_AT, low: LOW, bigShift: BIG_SHIFT, bigParts: BIG_PARTS, beaconStages: BEACON_STAGES, levels: LEVELS, lightSec: LIGHT_SEC } = RULES;
 const toXZ = ([x, z]) => ({ x, z });
 const PARTS_POS = toXZ(RULES.partsPos), SHIP_POS = toXZ(RULES.shipPos);
 const BEST_KEY = 'isoshards_mini_best_day_v2';
@@ -115,7 +115,7 @@ function readLand() {
       const mine = s.cells.filter((c) => c.region === id);
       if (mine.length === 1) edge.push(s.cells[0] === mine[0] ? [s.a, s.b] : [s.b, s.a]);
     }
-    return { ...terrain, id, n, land: r.land, line: LAND_WORDS[r.land], x: r.x, z: r.z, cells, wild: cells.filter((c) => !c.plot && c.id !== 'hab'), at: cells.filter((c) => c.plot),
+    return { ...terrain, id, n, land: r.land, line: LAND_WORDS[r.land], x: r.x, z: r.z, cells, wild: cells.filter((c) => !c.plot), at: cells.filter((c) => c.plot),
       near: w.regions.map((_, i) => i).filter((i) => r.near >> i & 1), poly: loops(edge)[0], inner: all.filter((s) => s.cells.length === 2 && s.cells.every((c) => c.region === id)) };
   });
   COAST = all.filter((s) => s.cells.length === 1).map((s) => [s.a, s.b]);
@@ -133,13 +133,15 @@ const scoutOf = (r) => state.crew.find((c) => c.alive && c.look === r.id) || nul
 const linksAt = (slotId, type) => wasmSim.links(slotId, type);
 const canLight = () => wasmSim.canLight();
 const lighting = () => state.light > 0 && !state.won;
-const INTRO = [
-  'Crew rest in the habitat',
-  'Panels make power from the sun',
-  'The filter cleans used water',
-  'The air maker turns water into air',
-  'The planter grows food',
-];
+// Until the first base stands, the lander keeps everyone alive and time waits
+const landing = () => !state.introDone;
+const habitat = () => state.machines.find((m) => m.kind === 'hab') || null;
+const keepsGoing = (id) => { const t = TYPES[id]; return t.kind === 'h2o' ? t.keeps > 0 : t.out > 0 || t.crop > 0 || t.feed > 0; };
+const missing = () => KINDS.filter((k) => !state.machines.some((m) => m.kind === k && keepsGoing(m.type)));
+const canPay = (type) => wasmSim.canPay(type);
+// The big ship of day 10, and what it hopes to find
+const WISHES = ['Open new land', 'Finish a strong machine', 'Have five crew'];
+const bigShipIn = () => BIG_SHIFT - state.shift;
 const TRAITS = {
   quick: 'Walks fast.', handy: 'Fixes things fast.', sturdy: 'Slow to tire.', sleeper: 'Rests fast.', cheer: 'Keeps everyone smiling.',
   owl: 'Does the best work at night.', small: 'Eats and drinks little.', lucky: 'Finds 3 extra parts in every surge.',
@@ -252,9 +254,7 @@ function flushUi() {
       emit('float', x, y, z, text, color);
     } else if (kind === 6) {
       let text = '';
-      if (ia === 0) text = INTRO[ib];
-      else if (ia === 1) text = 'Tap Maya, then a machine';
-      else if (ia === 2) text = 'Double tap anything for details';
+      if (ia === 1) { text = 'The lander is leaving. Good luck!'; emit('later', 'Tap Maya, then a machine', 3); emit('later', 'Double tap anything for details', 3); }
       else if (ia === 3) text = ib === 0 ? 'Supply ship is here. Tap it.' : ib === 1 ? 'New crew are here. Tap the shuttle.' : 'A trader is here. Tap the ship.';
       else if (ia === 4) text = (x | 0) >= 0 ? `${RULES.crew[ib][0]} is here. ${RULES.crew[x | 0][0]} is going home.` : `${RULES.crew[ib][0]} joined the crew`;
       else if (ia === 5) text = 'Night shift. No sun.';
@@ -269,6 +269,8 @@ function flushUi() {
       else if (ia === 14) text = 'The light went out. It needs power.';
       else if (ia === 15) text = `${ib === 1 ? 'One more shift' : ib + ' more shifts'} of light`;
       else if (ia === 16) text = `New ground: ${RULES.lands[ib].name.toLowerCase()}`;
+      else if (ia === 17) text = 'Just in time! The supply ship is here. Tap it.';
+      else if (ia === 18) text = ib === 3 ? 'The big ship! It loves this place. Your builder works faster now.' : ib ? `The big ship! ${ib} of 3 wishes: +${ib * BIG_PARTS} parts` : 'The big ship is here. Tap it.';
       emit('say', text, y);
     } else if (kind === 7) {
       let text = '';
@@ -465,6 +467,7 @@ function story() {
   const words = {
     land: (n) => `Opened the ${RULES.lands[n].name.toLowerCase().replace('open ground', 'plains')}`, joined: (n) => `${who(n)} joined`, died: (n) => `Lost ${who(n)}`,
     storm: () => 'The first big storm', beacon: () => 'Started the beacon', lit: () => 'Lit the beacon', strong: (n) => `Finished the ${mach[n].name.toLowerCase()}`, cat: () => 'A cat moved in',
+    landed: () => 'The lander left', saved: () => 'A ship came just in time', big: (n) => `The big ship: ${n} of 3 wishes`,
   };
   return wasmSim.notes().map((n) => ({ day: n.day, tale: n.tale, text: words[n.tale](n.what) }));
 }
