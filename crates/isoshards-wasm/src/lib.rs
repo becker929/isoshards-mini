@@ -333,6 +333,12 @@ pub extern "C" fn sim_can_open(region: u8) -> u8 {
     with_state(|st| u8::from(st.game.can_open(region)))
 }
 
+/// Enough parts, and enough left over to finish the first base?
+#[no_mangle]
+pub extern "C" fn sim_can_pay(ty: u8) -> u8 {
+    with_state(|st| u8::from(MachType::from_u8(ty).is_some_and(|t| st.game.can_pay(t))))
+}
+
 #[no_mangle]
 pub extern "C" fn sim_can_light() -> u8 {
     with_state(|st| u8::from(st.game.can_light()))
@@ -696,7 +702,8 @@ pub extern "C" fn sim_snapshot() -> *const f64 {
         s[72] = g.seen as f64;
         s[73] = g.near_mood;
         s[74] = f64::from(g.light_low);
-        s[75] = 0.0;
+        // One bit for each wish of the big ship, then: did it leave a better builder?
+        s[75] = g.wishes().iter().enumerate().map(|(i, &w)| f64::from(u8::from(w) << i)).sum::<f64>() + if g.helper { 8.0 } else { 0.0 };
 
         for i in 0..MAX_MACHINES {
             let off = MACH_OFFSET + i * MACH_STRIDE;

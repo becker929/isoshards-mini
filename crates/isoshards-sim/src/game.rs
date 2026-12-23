@@ -13,8 +13,8 @@ pub struct Game {
     pub eclipse_mix: f64,
     pub game_over: bool,
     pub intro_done: bool,
-    pub crew_intro_idx: usize,
-    pub crew_intro_timer: f64,
+    /// The big ship left a better builder
+    pub helper: bool,
 
     pub pwr: f64,
     pub h2o: f64,
@@ -88,7 +88,7 @@ impl Game {
         let mut rng = Rng::new(seed);
         let mut idea_pool = ALL_IDEAS.to_vec();
         rng.shuffle(&mut idea_pool);
-        Self {
+        let mut g = Self {
             rng,
             time: 0.0,
             shift: 0,
@@ -98,14 +98,13 @@ impl Game {
             eclipse_mix: 0.0,
             game_over: false,
             intro_done: false,
-            crew_intro_idx: 0,
-            crew_intro_timer: 0.0,
+            helper: false,
             pwr: 80.0,
             h2o: 85.0,
             o2: 90.0,
             bio: 85.0,
             used: 15.0,
-            parts: 18.0,
+            parts: 66.0,
             flow_pwr: 0.0,
             flow_h2o: 0.0,
             flow_o2: 0.0,
@@ -155,7 +154,11 @@ impl Game {
             events: Vec::with_capacity(MAX_EVENTS),
             record_ui_events: false,
             ui_events: Vec::new(),
+        };
+        for who in FIRST_CREW {
+            g.add_crew(who, None);
         }
+        g
     }
 
     #[inline]
@@ -339,7 +342,7 @@ impl Game {
 
     /// Nobody knows what is there yet, and nobody is on the way
     pub fn can_look(&self, region: u8) -> bool {
-        self.in_reach(region) && !self.has_seen(region) && !self.crew.iter().any(|c| c.alive && c.look == Some(region))
+        !self.landing() && self.in_reach(region) && !self.has_seen(region) && !self.crew.iter().any(|c| c.alive && c.look == Some(region))
     }
 
     pub fn can_open(&self, region: u8) -> bool {
@@ -381,7 +384,10 @@ impl Game {
 
     #[inline]
     pub fn build_secs(&self, shifts: u8) -> f64 {
-        (shifts as f64) * SHIFT_SEC * if self.has_idea(IdeaId::Hands) { 0.75 } else { 1.0 }
+        if self.landing() {
+            return HELPED_SEC * f64::from(shifts.max(1));
+        }
+        (shifts as f64) * SHIFT_SEC * if self.has_idea(IdeaId::Hands) { 0.75 } else { 1.0 } * if self.helper { 0.6 } else { 1.0 }
     }
 
     #[inline]
@@ -402,7 +408,10 @@ impl Game {
     pub fn allowed(&self, ty: MachType, slot_id: u8) -> bool {
         let t = ty.spec();
         let Some(s) = self.world.slots.get(slot_id as usize) else { return false };
-        if !s.plot || ty == MachType::Hab || !self.region_open(s.region) || t.land.is_some_and(|l| l != s.land) {
+        if ty == MachType::Hab {
+            return s.region == HOME && self.landing() && self.hab().is_none();
+        }
+        if !s.plot || self.hab().is_none() || !self.region_open(s.region) || t.land.is_some_and(|l| l != s.land) {
             return false;
         }
         if s.land == LandId::Hill && ty != MachType::Beacon {

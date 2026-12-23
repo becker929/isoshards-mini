@@ -364,7 +364,7 @@ pub fn post_intro_template() -> (Game, Rng) {
 /// Deterministic post-intro baseline snapshot at arbitrary `dt`.
 pub fn post_intro_template_dt(dt: f64) -> (Game, Rng) {
     let mut g = Game::new(0);
-    g.fast_forward_intro(dt);
+    g.settle(0, dt);
     let rng = g.rng;
     (g, rng)
 }

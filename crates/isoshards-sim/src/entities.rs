@@ -22,10 +22,8 @@ pub struct Bot {
     pub z: f64,
     pub y: f64,
     pub state: BotState,
-    pub queue_idx: usize,
     pub build_timer: f64,
     pub weld_tick: f64,
-    pub intro_t: f64,
     pub target: Option<SiteId>,
 }
 
@@ -36,10 +34,8 @@ impl Bot {
             z: 9.0,
             y: 0.75,
             state: BotState::Fly,
-            queue_idx: 0,
             build_timer: 0.0,
             weld_tick: 0.0,
-            intro_t: 0.0,
             target: None,
         }
     }
@@ -264,6 +260,10 @@ pub enum Tale {
     Lit = 5,
     Strong = 6, // machine
     Cat = 7,
+    Landed = 8,
+    /// A supply ship came when something had run out
+    Saved = 9,
+    Big = 10, // wishes kept
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

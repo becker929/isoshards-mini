@@ -7,18 +7,39 @@ function setSimSpeed(sp) {
   wasmSim.speed(sp);
 }
 
+// What the first base still needs. Said when it changes, and again if nothing happens for a while.
+const andList = (words) => words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
+function guideLanding() {
+  const need = missing(), step = !habitat() ? 'Tap a plot to place the habitat' : need.length ? `Now tap plots to build ${andList(need.map((k) => WORD[k].toLowerCase()))}` : '';
+  if (opening > 0 || sheet || ui.toastT > 0 || !step) return;
+  if (step === ui.step && ui.toastT > -9) return;
+  ui.step = step;
+  say(step, 5);
+}
+
 // Speak once, when something changes. After that the drawing carries it.
-const OUT = { pwr: 'Power is out', h2o: 'Water is running out', o2: 'Air is running out', bio: 'Food is running out' };
+const OUT = { pwr: 'Power is out', o2: 'Air is running out', bio: 'Food is running out' };
 function noticeChanges() {
   const once = (bag, key, is, fn) => { if (is && !bag[key]) fn(); bag[key] = is; };
-  for (const k of KINDS) once(ui.low, k, k === 'pwr' ? state.pwr <= 1.5 : state[k] < LOW[k], () => say(OUT[k], 3.2, 'bad'));
+  if (landing()) { guideLanding(); return; }
+  const low = (k) => (k === 'pwr' ? state.pwr <= 1.5 : state[k] < LOW[k]);
+  for (const k of KINDS) {
+    once(ui.low, k, low(k), () => {
+      say(k !== 'h2o' ? OUT[k] : state.used > 12 ? 'Water is running out. The filters are too slow.' : 'Water is running out, and nothing is left to clean.', 3.4, 'bad');
+      if (k !== 'pwr') later(`Next supply ship in ${shiftsWord(shiftsUntil(SUPPLY_AT))}`, 3);
+    });
+  }
+  // The crates in the calendar turn red while you need them
+  calendar.classList.toggle('need', KINDS.some((k) => k !== 'pwr' && low(k)));
+  if (state.day >= 2 && bigShipIn() > 0) once(ui.low, 'big', true, () => later('A big ship comes on day 10. Tap the top to see its wishes.', 4));
+  state.wishes.forEach((w, i) => once(ui.low, 'wish' + i, w && bigShipIn() > 0, () => later(`The big ship will like that: ${state.wishes.filter(Boolean).length} of 3`, 3)));
   for (const m of state.machines) {
     if (!needsCrew(m) || m.buildLeft) continue;
     once(ui.failing, m.id, m.condition < 30, () => pop({ kind: 'mach', id: m.id }, `${m.name} is failing`, TEXT_HUE.bad, 2.6));
     if (m.telegraph > 0 && !ui.taughtSurge && state.saved < 1) { ui.taughtSurge = true; say('Tap it before it blows', 2.6); }
   }
   if (state.time > 60) ui.taughtBuild = true;
-  if (sheet && sheet.kind === 'pad') ui.taughtBuild = true; // already found it
+  if (sheet && sheet.kind === 'pad' && state.time > 0) ui.taughtBuild = true; // already found it
   once(ui.low, 'idea', ideaReady(), () => say('A new idea. Tap the lab.', 3.4));
   once(ui.low, 'look', state.seen === 1 && state.introDone && state.time > 45 && REGIONS.some(canLook), () => later('What is out there? Double tap the dotted ground.', 3.6));
   once(ui.low, 'land', !state.lands.length && REGIONS.some((r) => canOpen(r) && state.parts >= landCost(r)), () => later('You can open new land. Double tap it.', 3.6));
@@ -37,7 +58,7 @@ const calendarFill = [];
     calendarFill.push({ f, x, w: 21 });
     add('path', { d: `M${x} 17.400q10-.9 21-.2l.3 8q-11 .7-21.200.1z`, 'stroke-width': 1.7, fill: 'none' });
     if (night) add('path', { d: `M${x + 4} 24.500l5-6.500m1.500 6.500l5-6.500m1 6.500l3-4`, 'stroke-width': 1.1 });
-    if (SUPPLY_AT.includes(i)) add('path', { d: `M${x + 5} 4.500l6-2 6 2v6.500l-6 2-6-2zm0 0l6 2 6-2m-6 2v6.500`, 'stroke-width': 1.5, fill: HUE.star });
+    if (SUPPLY_AT.includes(i)) add('path', { class: 'crate', d: `M${x + 5} 4.500l6-2 6 2v6.500l-6 2-6-2zm0 0l6 2 6-2m-6 2v6.500`, 'stroke-width': 1.5, fill: HUE.star });
     if (CREW_AT.includes(i)) {
       add('circle', { cx: x + 10.5, cy: 4.4, r: 2.8, 'stroke-width': 1.5, fill: '#fffdf6' });
       add('path', { d: `M${x + 6} 13q0-5 4.500-5t4.500 5z`, 'stroke-width': 1.5, fill: HUE.crew });
@@ -50,6 +71,7 @@ const WEATHER_ART = {
   storm: 'M4 7q0-4 4-4 2-3 5-.5 4 0 4 4.500zM9 8l-2 3h3l-2 3', cold: 'M10 2v11M5 4.500l10 6M15 4.500l-10 6', bright: 'M10 5a2.800 2.800 0 1 0 .1 0M10 1v1.500M10 12.500V14M3.500 7.500H5M15 7.500h1.500',
   rocks: 'M12 9l4-7M8 12.500l-3-1.500 1-3.500 4-.5 1.500 3.500z', bug: '', trader: 'M4 7h12v4.500H4zM6 7l1.500-3.500h5L14 7',
 };
+const elUsed = $('used');
 const weatherMark = document.createElementNS('http://www.w3.org/2000/svg', 'path');
 for (const [k, v] of [['stroke-width', 1.5], ['fill', '#fffdf6']]) weatherMark.setAttribute(k, v);
 calendar.appendChild(weatherMark);
@@ -64,8 +86,21 @@ function markWeather() {
   weatherMark.setAttribute('transform', `translate(${calendarFill[i].x + (busy ? 13 : 0.5)} 0)`);
 }
 
+// Day 10, and its three wishes, until it has come
+const bigMark = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+bigMark.innerHTML = `<path d="M5 4l8-2.500 8 2.500v7l-8 2.500-8-2.500zm0 0l8 2.500 8-2.500m-8 2.500v7" stroke-width="1.6" fill="${HUE.star}"/>` + [31, 41, 51].map((x) => `<circle cx="${x}" cy="8" r="3.600" stroke-width="1.6"/>`).join('');
+calendar.appendChild(bigMark);
+const wishDots = [...bigMark.querySelectorAll('circle')];
+function markBigShip() {
+  const at = state.weather ? state.shift : (knownNext() || {}).at, crowded = at !== undefined && at % CYCLE < DAY_SHIFTS;
+  bigMark.style.display = landing() || bigShipIn() <= 0 || crowded ? 'none' : '';
+  wishDots.forEach((d, i) => { const c = state.wishes[i] ? HUE.bio : '#fffdf6'; if (d.getAttribute('fill') !== c) d.setAttribute('fill', c); });
+}
+
 function updateHUD() {
   markWeather();
+  markBigShip();
+  setBar(elUsed, usedPct());
   for (const s of STOCKS) {
     const v = stockPct(s.id);
     setBar(s.fill, v);
@@ -269,7 +304,7 @@ function frame(dt, nowSec) {
   if (opening <= 0 && !(sheet && sheet.kind === 'menu')) for (let i = 0; i < simSpeed; i++) { stepSim(dt, selectedCrewId); stepFx(dt); }
   for (const p of ui.pops) p.t -= dt;
   ui.pops = ui.pops.filter((p) => p.t > 0);
-  if (ui.toastT > -1 && (ui.toastT -= dt) <= 0) elToast.classList.remove('on');
+  if (ui.toastT > -10 && (ui.toastT -= dt) <= 0) elToast.classList.remove('on');
   if (ui.news.length && !sheet && !state.hold && ui.toastT < -0.35) say(...ui.news.shift());
   hudAccum += dt;
   if (hudAccum >= 0.16) { hudAccum = 0; updateHUD(); updateAudio(); }
@@ -283,7 +318,7 @@ if (FILM) {
     get SLOTS() { return SLOTS; }, get REGIONS() { return REGIONS; }, get CELLS() { return CELLS; }, SFX, TYPES, KINDS, CARGO, SHIFT_SEC, LIGHT_SEC, frame, stepSim, updateHUD, handleTap, hitTest, tapEntity, openSheet, closeSheet, build, upgrade, workLeft, scrap,
     assignCrewToMachine, bestCrewFor, workerOn, troubled, needsCrew, getMachine, stockPct, isNight, takeCargo, takeCrew, sendHome, shipDown,
     SHIP_POS, PARTS_POS, anchorOf, updateMetrics, P, resetGame, nextShift, describe,
-    regionOf, regionOpen, seen, canLook, canOpen, sendToLook, scoutOf, linksAt, canLight, lightBeacon, lighting, story, postcard, IDEAS, GOALS, OPTIONS, WEATHER, MID, CREW_AT, SUPPLY_AT, buyLand, landCost, landOpen, landsOpen, ownLand, plots, allowed, betterOf, upgradeCost, canTune, tuneCost, tuneOre, canPayTune, tune, takeIdea, ideaReady, ideaCost, takeDrop, takeDeal, canDeal, capOf, levelOf, maxCrew, sites, builders, slotOf, machineThumb, cargoThumb, crewThumb, lookAt, wholeBase, saveGame, loadGame, groundAt, hasRunning, showWin,
+    regionOf, regionOpen, seen, canLook, canOpen, sendToLook, scoutOf, linksAt, canLight, lightBeacon, lighting, story, postcard, IDEAS, GOALS, OPTIONS, WEATHER, MID, CREW_AT, SUPPLY_AT, buyLand, landCost, landOpen, landsOpen, ownLand, plots, allowed, betterOf, upgradeCost, canTune, tuneCost, tuneOre, canPayTune, tune, takeIdea, ideaReady, ideaCost, takeDrop, takeDeal, canDeal, capOf, levelOf, maxCrew, sites, builders, slotOf, machineThumb, cargoThumb, crewThumb, lookAt, wholeBase, saveGame, loadGame, groundAt, hasRunning, landing, missing, habitat, showWin,
     // Set a scene: see crates/isoshards-sim/src/stage.rs
     stage(...lines) { wasmSim.stage(...lines); syncState(); flushUi(); },
   };

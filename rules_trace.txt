@@ -1,206 +1,215 @@
 game 1, dry world
-2400 day 2 pwr 93.6500 h2o 71.5950 o2 62.3115 bio 60.0000 used 28.0429 mood 59.0080 ore 12.0000 parts 52.0000 machines 5 lands 3 seen 5 crew 3 saved 4 ideas 0 light 0.00 events 84
-end: day 3, won 0, over true, goals 4
+2400 day 3 pwr 74.1060 h2o 60.0000 o2 91.8892 bio 60.0000 used 52.7661 mood 59.0149 ore 12.0000 parts 66.0000 machines 6 lands 2 seen 6 crew 3 saved 4 ideas 0 light 0.00 events 67
+4800 day 5 pwr 74.2911 h2o 60.0000 o2 60.0000 bio 60.0000 used 140.0000 mood 58.3164 ore 40.0000 parts 86.0000 machines 6 lands 4 seen 7 crew 4 saved 11 ideas 0 light 0.00 events 738
+7200 day 7 pwr 90.1803 h2o 60.0000 o2 67.6513 bio 60.0000 used 140.0000 mood 51.4856 ore 52.0000 parts 56.0000 machines 8 lands 6 seen 7 crew 3 saved 17 ideas 0 light 0.00 events 2194
+9600 day 9 pwr 60.0000 h2o 60.0000 o2 134.5300 bio 61.9777 used 128.2823 mood 59.4422 ore 40.6265 parts 48.0000 machines 12 lands 6 seen 9 crew 4 saved 24 ideas 0 light 0.00 events 3047
+12000 day 11 pwr 60.0000 h2o 143.0694 o2 160.0000 bio 100.3779 used 0.0746 mood 74.5312 ore 29.6301 parts 49.0000 machines 20 lands 6 seen 9 crew 4 saved 32 ideas 0 light 0.00 events 3198
+14400 day 13 pwr 100.0000 h2o 60.4830 o2 205.8636 bio 82.6967 used 0.0845 mood 64.6984 ore 6.0008 parts 93.0000 machines 26 lands 6 seen 9 crew 5 saved 41 ideas 0 light 0.00 events 3385
+16800 day 15 pwr 78.7821 h2o 60.0000 o2 219.8748 bio 143.7004 used 0.0887 mood 83.5128 ore 6.0093 parts 131.0000 machines 28 lands 7 seen 9 crew 5 saved 56 ideas 0 light 0.00 events 4001
+19200 day 17 pwr 60.0000 h2o 60.0000 o2 219.8596 bio 115.0908 used 0.0995 mood 78.1400 ore 6.0034 parts 103.0000 machines 29 lands 8 seen 9 crew 6 saved 66 ideas 0 light 0.00 events 5151
+21600 day 19 pwr 60.0000 h2o 60.0000 o2 280.0000 bio 60.0000 used 0.1039 mood 63.9402 ore 6.0089 parts 131.0000 machines 32 lands 8 seen 9 crew 6 saved 75 ideas 0 light 0.00 events 7288
+24000 day 21 pwr 60.0000 h2o 60.0000 o2 279.8149 bio 60.0000 used 0.2145 mood 58.9158 ore 12.7792 parts 193.0000 machines 31 lands 8 seen 9 crew 6 saved 80 ideas 0 light 0.00 events 9415
+26400 day 23 pwr 60.0000 h2o 60.0000 o2 270.0346 bio 60.0000 used 0.2234 mood 49.4759 ore 6.0049 parts 252.0000 machines 32 lands 8 seen 9 crew 6 saved 83 ideas 0 light 0.00 events 11664
+28800 day 25 pwr 60.0000 h2o 60.0000 o2 276.1677 bio 60.0000 used 0.1173 mood 63.6019 ore 15.9026 parts 270.0000 machines 35 lands 8 seen 9 crew 6 saved 93 ideas 0 light 0.00 events 13947
+31200 day 27 pwr 60.0000 h2o 60.0000 o2 324.4353 bio 60.0000 used 4.7623 mood 54.7898 ore 6.1730 parts 353.0000 machines 36 lands 8 seen 9 crew 6 saved 97 ideas 0 light 0.00 events 16363
+33600 day 29 pwr 60.0000 h2o 60.0000 o2 321.6550 bio 60.0000 used 0.1306 mood 21.7770 ore 9.7667 parts 505.0000 machines 36 lands 8 seen 9 crew 7 saved 107 ideas 0 light 0.00 events 18647
+end: day 30, won 0, over true, goals 9
 game 2, dim world
-2400 day 2 pwr 88.5700 h2o 90.4351 o2 71.5271 bio 79.0459 used 14.2045 mood 59.0080 ore 12.0000 parts 58.0000 machines 5 lands 1 seen 5 crew 3 saved 4 ideas 0 light 0.00 events 86
-4800 day 4 pwr 100.0000 h2o 84.1600 o2 60.0000 bio 77.7392 used 0.0695 mood 54.2646 ore 24.0000 parts 56.0000 machines 6 lands 4 seen 6 crew 4 saved 10 ideas 0 light 0.00 events 144
-7200 day 6 pwr 100.0000 h2o 80.5398 o2 60.0000 bio 69.9011 used 0.0734 mood 60.7900 ore 36.0000 parts 64.0000 machines 10 lands 5 seen 7 crew 4 saved 17 ideas 0 light 0.00 events 203
-9600 day 8 pwr 180.0000 h2o 98.7034 o2 79.8107 bio 60.0000 used 0.0741 mood 73.2709 ore 40.0000 parts 50.0000 machines 14 lands 5 seen 8 crew 5 saved 24 ideas 0 light 0.00 events 275
-12000 day 10 pwr 60.0000 h2o 60.0000 o2 60.0000 bio 60.0000 used 68.4622 mood 39.8316 ore 48.0000 parts 76.0000 machines 16 lands 6 seen 9 crew 5 saved 32 ideas 0 light 0.00 events 1968
-14400 day 12 pwr 60.0000 h2o 60.0000 o2 60.0000 bio 60.6937 used 140.0000 mood 4.4884 ore 64.5058 parts 82.0000 machines 21 lands 6 seen 9 crew 1 saved 40 ideas 0 light 0.00 events 4293
-end: day 13, won 0, over true, goals 8
+2400 day 3 pwr 64.1597 h2o 67.2043 o2 91.3077 bio 77.9171 used 42.4316 mood 59.0149 ore 12.0000 parts 50.0000 machines 5 lands 2 seen 6 crew 3 saved 5 ideas 0 light 0.00 events 68
+4800 day 5 pwr 88.9277 h2o 60.0000 o2 60.0000 bio 60.0000 used 110.7486 mood 37.5576 ore 24.0000 parts 56.0000 machines 7 lands 4 seen 8 crew 4 saved 11 ideas 0 light 0.00 events 809
+7200 day 7 pwr 60.0000 h2o 60.0000 o2 60.0000 bio 111.0197 used 140.0000 mood 16.8228 ore 28.0000 parts 50.0000 machines 10 lands 4 seen 8 crew 2 saved 17 ideas 0 light 0.00 events 1750
+9600 day 9 pwr 100.0000 h2o 60.0000 o2 60.0000 bio 153.5890 used 137.4058 mood 53.6767 ore 40.0000 parts 48.0000 machines 14 lands 4 seen 8 crew 3 saved 24 ideas 0 light 0.00 events 1982
+12000 day 11 pwr 180.0000 h2o 60.0000 o2 60.0000 bio 169.1247 used 140.0000 mood 59.9617 ore 66.0000 parts 107.0000 machines 15 lands 6 seen 8 crew 3 saved 29 ideas 0 light 0.00 events 2501
+14400 day 13 pwr 180.0000 h2o 89.9497 o2 99.8892 bio 192.8893 used 0.0785 mood 60.9845 ore 92.0000 parts 98.0000 machines 18 lands 7 seen 8 crew 4 saved 38 ideas 0 light 0.00 events 2581
+16800 day 15 pwr 180.0000 h2o 99.6023 o2 99.9411 bio 198.0133 used 0.0823 mood 60.9998 ore 104.0000 parts 207.0000 machines 19 lands 7 seen 8 crew 4 saved 47 ideas 4 light 0.00 events 2661
+19200 day 17 pwr 180.0000 h2o 99.9408 o2 159.8690 bio 60.0000 used 0.0928 mood 63.1717 ore 114.0000 parts 209.0000 machines 21 lands 8 seen 9 crew 5 saved 59 ideas 5 light 0.00 events 3229
+21600 day 19 pwr 180.0000 h2o 102.9320 o2 159.8631 bio 60.0000 used 0.0970 mood 62.3456 ore 132.0000 parts 232.0000 machines 25 lands 8 seen 9 crew 5 saved 73 ideas 6 light 0.00 events 5321
+24000 day 21 pwr 164.5794 h2o 151.5287 o2 159.9206 bio 82.6903 used 0.1012 mood 49.1630 ore 120.0000 parts 252.0000 machines 29 lands 8 seen 9 crew 5 saved 87 ideas 7 light 0.00 events 7167
+26400 day 23 pwr 180.0000 h2o 144.7901 o2 159.8513 bio 195.1119 used 0.1053 mood 88.5886 ore 116.0000 parts 325.0000 machines 29 lands 8 seen 9 crew 5 saved 99 ideas 8 light 0.00 events 7276
+28800 day 25 pwr 180.0000 h2o 144.4527 o2 159.9797 bio 257.8581 used 0.1173 mood 94.9042 ore 120.0000 parts 540.0000 machines 30 lands 8 seen 9 crew 6 saved 115 ideas 10 light 0.00 events 7396
+31200 day 27 pwr 360.0000 h2o 143.9009 o2 134.8565 bio 306.7776 used 0.1218 mood 94.9986 ore 132.0000 parts 730.0000 machines 31 lands 8 seen 9 crew 6 saved 132 ideas 11 light 0.00 events 7513
+33600 day 29 pwr 360.0000 h2o 145.1241 o2 102.6475 bio 333.6610 used 0.1222 mood 93.8855 ore 114.0474 parts 739.0000 machines 33 lands 8 seen 9 crew 6 saved 148 ideas 12 light 0.00 events 7629
+36000 day 31 pwr 440.0000 h2o 146.6700 o2 60.0000 bio 321.4749 used 0.1012 mood 91.7675 ore 85.0023 parts 931.0000 machines 34 lands 8 seen 9 crew 6 saved 164 ideas 13 light 0.00 events 7918
+38400 day 33 pwr 700.0000 h2o 144.9537 o2 72.1702 bio 255.8281 used 0.1047 mood 81.9080 ore 66.3499 parts 1029.0000 machines 35 lands 8 seen 9 crew 6 saved 183 ideas 13 light 0.00 events 8082
+40800 day 35 pwr 700.0000 h2o 136.8841 o2 109.3935 bio 298.3071 used 0.1178 mood 80.0285 ore 30.5525 parts 1099.0000 machines 35 lands 8 seen 9 crew 6 saved 201 ideas 14 light 0.00 events 8243
+43200 day 37 pwr 700.0000 h2o 131.3290 o2 159.9446 bio 336.6662 used 0.1116 mood 80.0004 ore 6.4038 parts 1188.0000 machines 35 lands 8 seen 9 crew 6 saved 214 ideas 15 light 0.00 events 8425
+45600 day 39 pwr 700.0000 h2o 110.2461 o2 159.9458 bio 327.8587 used 0.1150 mood 80.0000 ore 7.3432 parts 1342.0000 machines 35 lands 8 seen 9 crew 6 saved 226 ideas 15 light 0.00 events 8656
+48000 day 41 pwr 700.0000 h2o 157.9371 o2 99.9792 bio 340.7875 used 0.1185 mood 76.9725 ore 6.0092 parts 1519.0000 machines 34 lands 8 seen 9 crew 6 saved 234 ideas 16 light 0.00 events 8868
+end: day 41, won 0, over false, goals 22
 game 3, cold world
-2400 day 2 pwr 87.2187 h2o 60.1343 o2 99.9255 bio 79.0971 used 37.9389 mood 59.0081 ore 12.0000 parts 68.0000 machines 5 lands 2 seen 4 crew 3 saved 4 ideas 0 light 0.00 events 74
-4800 day 4 pwr 87.9687 h2o 60.0000 o2 99.9373 bio 60.0000 used 55.7406 mood 75.9855 ore 24.0000 parts 84.0000 machines 8 lands 4 seen 8 crew 4 saved 9 ideas 0 light 0.00 events 276
-7200 day 6 pwr 86.7187 h2o 77.9750 o2 67.6511 bio 65.0298 used 44.8139 mood 66.5211 ore 36.0000 parts 68.0000 machines 11 lands 5 seen 8 crew 4 saved 16 ideas 0 light 0.00 events 613
-9600 day 8 pwr 238.9062 h2o 98.0216 o2 60.0000 bio 65.4886 used 0.0825 mood 65.6183 ore 46.0000 parts 63.0000 machines 16 lands 6 seen 8 crew 5 saved 23 ideas 0 light 0.00 events 752
-12000 day 10 pwr 323.7865 h2o 179.0644 o2 60.0000 bio 60.0000 used 0.0878 mood 66.9794 ore 58.0000 parts 59.0000 machines 21 lands 6 seen 8 crew 5 saved 32 ideas 0 light 0.00 events 817
-14400 day 12 pwr 338.4035 h2o 181.2349 o2 60.0000 bio 95.8866 used 0.1061 mood 66.0568 ore 54.0000 parts 105.0000 machines 24 lands 6 seen 8 crew 6 saved 42 ideas 3 light 0.00 events 1386
-16800 day 14 pwr 419.9824 h2o 191.1213 o2 94.6230 bio 139.4389 used 0.1045 mood 62.1731 ore 58.0000 parts 75.0000 machines 26 lands 7 seen 8 crew 6 saved 55 ideas 4 light 0.00 events 1471
-19200 day 16 pwr 500.0000 h2o 167.7443 o2 99.4923 bio 179.1340 used 0.1103 mood 66.8724 ore 60.0000 parts 112.0000 machines 27 lands 7 seen 8 crew 6 saved 68 ideas 6 light 0.00 events 1574
-21600 day 18 pwr 500.0000 h2o 193.6288 o2 100.0000 bio 186.4452 used 0.1017 mood 66.9981 ore 64.0000 parts 189.0000 machines 27 lands 7 seen 8 crew 6 saved 86 ideas 8 light 0.00 events 1688
-24000 day 20 pwr 500.0000 h2o 210.9949 o2 90.8309 bio 128.4753 used 0.1061 mood 74.3169 ore 60.0000 parts 254.0000 machines 28 lands 7 seen 9 crew 6 saved 97 ideas 8 light 0.00 events 1811
-26400 day 22 pwr 500.0000 h2o 200.8266 o2 100.0000 bio 130.0744 used 0.1106 mood 57.5561 ore 64.0000 parts 202.0000 machines 31 lands 8 seen 9 crew 6 saved 112 ideas 9 light 0.00 events 1915
-28800 day 24 pwr 500.0000 h2o 205.2761 o2 99.9729 bio 112.4671 used 0.1227 mood 60.9485 ore 50.4948 parts 207.0000 machines 34 lands 8 seen 9 crew 7 saved 129 ideas 10 light 0.00 events 2042
-31200 day 26 pwr 500.0000 h2o 196.5989 o2 99.9121 bio 135.3737 used 0.1275 mood 67.1622 ore 51.7800 parts 167.0000 machines 35 lands 8 seen 9 crew 7 saved 145 ideas 11 light 0.00 events 2173
-33600 day 28 pwr 680.0000 h2o 198.5060 o2 99.9435 bio 110.4293 used 0.1366 mood 74.2737 ore 66.0086 parts 265.0000 machines 35 lands 8 seen 9 crew 8 saved 163 ideas 12 light 0.00 events 2304
-36000 day 30 pwr 1015.8464 h2o 198.3604 o2 99.9569 bio 151.0747 used 0.1415 mood 69.0233 ore 80.0049 parts 333.0000 machines 36 lands 8 seen 9 crew 8 saved 182 ideas 13 light 0.00 events 2427
-38400 day 32 pwr 1273.5888 h2o 205.0921 o2 100.0000 bio 88.7270 used 0.1552 mood 69.0003 ore 76.0049 parts 502.0000 machines 35 lands 8 seen 9 crew 9 saved 199 ideas 14 light 0.00 events 2552
-40800 day 34 pwr 1452.8958 h2o 213.2658 o2 94.0688 bio 101.9083 used 0.1605 mood 69.0000 ore 88.0049 parts 672.0000 machines 36 lands 8 seen 9 crew 9 saved 214 ideas 15 light 0.00 events 2677
-43200 day 36 pwr 1469.5824 h2o 203.5187 o2 159.8789 bio 109.3478 used 0.1657 mood 69.0000 ore 100.0049 parts 806.0000 machines 36 lands 8 seen 9 crew 9 saved 235 ideas 16 light 0.00 events 2815
-45600 day 38 pwr 1740.0000 h2o 185.1008 o2 159.8389 bio 107.2566 used 0.1709 mood 79.0342 ore 104.0049 parts 967.0000 machines 35 lands 8 seen 9 crew 9 saved 257 ideas 16 light 0.00 events 2945
-48000 day 40 pwr 1740.0000 h2o 130.9357 o2 159.7958 bio 145.6428 used 42.5567 mood 69.1499 ore 130.0049 parts 1142.0000 machines 35 lands 8 seen 9 crew 9 saved 280 ideas 18 light 0.00 events 3095
-end: day 40, won 0, over false, goals 22
-game 4, dry world
-2400 day 2 pwr 86.3150 h2o 68.8099 o2 88.9918 bio 60.0000 used 0.0528 mood 65.3427 ore 12.0000 parts 60.0000 machines 6 lands 3 seen 7 crew 3 saved 3 ideas 0 light 0.00 events 94
-4800 day 4 pwr 82.5665 h2o 74.4821 o2 60.0000 bio 60.0000 used 0.0611 mood 66.9752 ore 24.0000 parts 50.0000 machines 7 lands 5 seen 8 crew 4 saved 8 ideas 0 light 0.00 events 151
-7200 day 6 pwr 78.8841 h2o 60.0000 o2 99.9220 bio 60.0000 used 0.0649 mood 64.2833 ore 36.0000 parts 48.0000 machines 12 lands 5 seen 8 crew 4 saved 16 ideas 0 light 0.00 events 448
-9600 day 8 pwr 60.0000 h2o 60.0000 o2 99.8954 bio 60.0000 used 0.0741 mood 62.7541 ore 40.0000 parts 58.0000 machines 16 lands 5 seen 9 crew 5 saved 21 ideas 0 light 0.00 events 954
-12000 day 10 pwr 60.0000 h2o 60.0000 o2 99.8895 bio 154.5322 used 0.0782 mood 63.8130 ore 38.6279 parts 57.0000 machines 20 lands 6 seen 9 crew 5 saved 27 ideas 0 light 0.00 events 1933
-14400 day 12 pwr 219.1109 h2o 60.0000 o2 100.0000 bio 113.3447 used 0.1001 mood 66.3047 ore 23.2975 parts 80.0000 machines 21 lands 7 seen 9 crew 6 saved 37 ideas 0 light 0.00 events 2569
-16800 day 14 pwr 156.2487 h2o 65.5788 o2 99.9327 bio 121.1979 used 0.0928 mood 66.9896 ore 6.0032 parts 70.0000 machines 23 lands 7 seen 9 crew 6 saved 51 ideas 0 light 0.00 events 2682
-19200 day 16 pwr 292.3381 h2o 74.2053 o2 99.9571 bio 154.6058 used 0.0972 mood 70.0601 ore 6.0099 parts 151.0000 machines 26 lands 7 seen 9 crew 6 saved 61 ideas 0 light 0.00 events 2803
-21600 day 18 pwr 300.8388 h2o 74.8202 o2 99.9890 bio 202.9265 used 0.1017 mood 74.9262 ore 11.8219 parts 140.0000 machines 28 lands 8 seen 9 crew 6 saved 74 ideas 0 light 0.00 events 2930
-24000 day 20 pwr 286.3573 h2o 71.1791 o2 99.9316 bio 166.8819 used 0.1132 mood 74.9989 ore 6.0028 parts 271.0000 machines 29 lands 8 seen 9 crew 7 saved 96 ideas 0 light 0.00 events 3071
-26400 day 22 pwr 109.5039 h2o 60.0000 o2 99.9069 bio 161.9794 used 0.1180 mood 75.0000 ore 6.0084 parts 502.0000 machines 29 lands 8 seen 9 crew 7 saved 111 ideas 0 light 0.00 events 3201
-28800 day 24 pwr 409.1343 h2o 60.0000 o2 99.8159 bio 196.2038 used 0.1304 mood 75.0000 ore 6.0015 parts 629.0000 machines 31 lands 8 seen 9 crew 8 saved 126 ideas 0 light 0.00 events 3341
-31200 day 26 pwr 420.0000 h2o 66.5237 o2 99.9118 bio 209.7442 used 0.1355 mood 75.0000 ore 9.3993 parts 679.0000 machines 35 lands 8 seen 9 crew 8 saved 138 ideas 0 light 0.00 events 3504
-33600 day 28 pwr 420.0000 h2o 60.0000 o2 99.7955 bio 165.6013 used 0.1448 mood 73.9469 ore 6.0008 parts 846.0000 machines 35 lands 8 seen 9 crew 9 saved 156 ideas 0 light 0.00 events 3681
-36000 day 30 pwr 420.0000 h2o 96.6078 o2 99.9130 bio 150.2482 used 0.1500 mood 74.9843 ore 6.0000 parts 1041.0000 machines 35 lands 8 seen 9 crew 9 saved 171 ideas 0 light 0.00 events 3851
-38400 day 32 pwr 420.0000 h2o 63.3029 o2 99.7683 bio 210.2837 used 0.1641 mood 72.4014 ore 6.0000 parts 1192.0000 machines 35 lands 8 seen 9 crew 10 saved 189 ideas 0 light 0.00 events 4014
-40800 day 34 pwr 420.0000 h2o 66.9491 o2 99.8349 bio 176.2081 used 0.1696 mood 69.0508 ore 6.0000 parts 1380.0000 machines 35 lands 8 seen 9 crew 10 saved 209 ideas 0 light 0.00 events 4234
-43200 day 36 pwr 500.0000 h2o 60.1657 o2 99.8836 bio 157.2642 used 0.1800 mood 69.0008 ore 6.0031 parts 1549.0000 machines 36 lands 8 seen 9 crew 11 saved 221 ideas 0 light 0.00 events 4435
-45600 day 38 pwr 452.7004 h2o 72.0656 o2 99.7378 bio 151.5053 used 0.1857 mood 64.7243 ore 6.0067 parts 1707.0000 machines 36 lands 8 seen 9 crew 11 saved 235 ideas 0 light 0.00 events 4669
-48000 day 40 pwr 500.0000 h2o 60.0000 o2 99.8212 bio 164.6727 used 0.2014 mood 68.9361 ore 6.0000 parts 1844.0000 machines 36 lands 8 seen 9 crew 12 saved 244 ideas 0 light 0.00 events 4901
-end: day 40, won 0, over false, goals 9
-game 5, cold world
-2400 day 2 pwr 84.2750 h2o 79.2469 o2 84.9094 bio 60.0000 used 13.9318 mood 59.0077 ore 12.0000 parts 84.0000 machines 5 lands 1 seen 3 crew 3 saved 4 ideas 0 light 0.00 events 78
-4800 day 4 pwr 100.0000 h2o 90.2865 o2 78.7365 bio 60.0000 used 18.0074 mood 59.4559 ore 16.0000 parts 54.0000 machines 5 lands 3 seen 4 crew 4 saved 9 ideas 0 light 0.00 events 133
-7200 day 6 pwr 100.0000 h2o 64.4956 o2 100.0000 bio 69.8617 used 8.9475 mood 56.1172 ore 28.0000 parts 52.0000 machines 9 lands 4 seen 7 crew 4 saved 16 ideas 0 light 0.00 events 197
-9600 day 8 pwr 100.0000 h2o 62.3940 o2 99.8954 bio 60.0000 used 0.0741 mood 66.6777 ore 32.0000 parts 56.0000 machines 10 lands 5 seen 7 crew 5 saved 22 ideas 0 light 0.00 events 689
-12000 day 10 pwr 100.0000 h2o 61.0228 o2 99.8895 bio 60.0000 used 0.0782 mood 56.6396 ore 12.0000 parts 66.0000 machines 13 lands 6 seen 8 crew 5 saved 30 ideas 0 light 0.00 events 1113
-14400 day 12 pwr 100.0000 h2o 60.0000 o2 99.9618 bio 60.0000 used 0.0883 mood 53.5896 ore 38.0000 parts 49.0000 machines 18 lands 7 seen 9 crew 6 saved 40 ideas 3 light 0.00 events 2238
-16800 day 14 pwr 161.3077 h2o 110.5186 o2 99.8691 bio 60.0000 used 0.0742 mood 57.6855 ore 26.0000 parts 55.0000 machines 20 lands 7 seen 9 crew 6 saved 51 ideas 4 light 0.00 events 3217
-19200 day 16 pwr 180.0000 h2o 67.0651 o2 100.0000 bio 60.0000 used 0.0778 mood 66.2941 ore 38.0000 parts 57.0000 machines 26 lands 7 seen 9 crew 6 saved 64 ideas 5 light 0.00 events 3793
-21600 day 18 pwr 180.0000 h2o 60.0000 o2 100.0000 bio 67.1170 used 0.0813 mood 67.6802 ore 34.0000 parts 68.0000 machines 28 lands 7 seen 9 crew 6 saved 77 ideas 7 light 0.00 events 4746
-24000 day 20 pwr 180.0000 h2o 60.0000 o2 100.0000 bio 60.0000 used 0.0849 mood 66.5903 ore 30.0000 parts 65.0000 machines 33 lands 7 seen 9 crew 6 saved 93 ideas 7 light 0.00 events 5350
-26400 day 22 pwr 180.0000 h2o 83.2765 o2 159.8595 bio 181.2455 used 0.0885 mood 73.8921 ore 18.0000 parts 55.0000 machines 34 lands 8 seen 9 crew 6 saved 106 ideas 8 light 0.00 events 5977
-28800 day 24 pwr 180.0000 h2o 60.0000 o2 160.0000 bio 187.0045 used 0.0921 mood 72.9666 ore 14.0000 parts 220.0000 machines 32 lands 8 seen 9 crew 6 saved 120 ideas 9 light 0.00 events 6097
-31200 day 26 pwr 160.0652 h2o 142.3063 o2 159.8607 bio 162.6883 used 0.0956 mood 74.9696 ore 40.0000 parts 338.0000 machines 34 lands 8 seen 9 crew 6 saved 138 ideas 10 light 0.00 events 6232
-33600 day 28 pwr 180.0000 h2o 146.1402 o2 159.8475 bio 210.2144 used 0.0960 mood 75.8311 ore 36.0000 parts 379.0000 machines 34 lands 8 seen 9 crew 6 saved 147 ideas 11 light 0.00 events 6364
-36000 day 30 pwr 180.0000 h2o 137.6223 o2 159.8420 bio 250.1214 used 0.0995 mood 86.8331 ore 16.0000 parts 464.0000 machines 36 lands 8 seen 9 crew 6 saved 157 ideas 12 light 0.00 events 6532
-38400 day 32 pwr 180.0000 h2o 148.3967 o2 160.0000 bio 224.4558 used 0.1029 mood 83.1031 ore 26.0000 parts 591.0000 machines 36 lands 8 seen 9 crew 6 saved 169 ideas 13 light 0.00 events 6688
-40800 day 34 pwr 180.0000 h2o 144.7652 o2 159.8949 bio 248.7642 used 0.1064 mood 75.9824 ore 14.0000 parts 672.0000 machines 36 lands 8 seen 9 crew 6 saved 190 ideas 13 light 0.00 events 6875
-43200 day 36 pwr 180.0000 h2o 134.7745 o2 159.8485 bio 229.4920 used 0.1098 mood 78.0166 ore 18.0000 parts 807.0000 machines 35 lands 8 seen 9 crew 6 saved 210 ideas 14 light 0.00 events 7049
-45600 day 38 pwr 153.4678 h2o 135.4680 o2 99.8724 bio 235.8757 used 0.1133 mood 79.9704 ore 22.0000 parts 980.0000 machines 34 lands 8 seen 9 crew 6 saved 232 ideas 15 light 0.00 events 7214
-48000 day 40 pwr 100.0000 h2o 142.7197 o2 99.8384 bio 248.3918 used 0.1206 mood 79.9996 ore 18.0000 parts 1131.0000 machines 35 lands 8 seen 9 crew 6 saved 255 ideas 15 light 0.00 events 7373
-end: day 40, won 0, over false, goals 19
-game 6, dim world
-2400 day 2 pwr 88.2100 h2o 75.0009 o2 95.8265 bio 79.0459 used 15.2274 mood 59.0080 ore 12.0000 parts 76.0000 machines 5 lands 2 seen 4 crew 3 saved 4 ideas 0 light 0.00 events 83
-4800 day 4 pwr 88.7300 h2o 88.5694 o2 99.9395 bio 60.0000 used 17.2573 mood 59.6484 ore 24.0000 parts 54.0000 machines 8 lands 4 seen 6 crew 4 saved 9 ideas 0 light 0.00 events 515
-7200 day 6 pwr 155.6718 h2o 84.6120 o2 80.1284 bio 60.0000 used 0.0886 mood 74.0298 ore 50.0000 parts 73.0000 machines 13 lands 4 seen 8 crew 4 saved 15 ideas 0 light 0.00 events 583
-9600 day 8 pwr 215.4128 h2o 60.0000 o2 103.7596 bio 60.0000 used 4.4795 mood 61.1947 ore 62.0000 parts 97.0000 machines 15 lands 6 seen 8 crew 5 saved 23 ideas 2 light 0.00 events 653
-12000 day 10 pwr 260.0000 h2o 129.2263 o2 63.3365 bio 60.0000 used 0.0952 mood 72.9138 ore 66.0000 parts 65.0000 machines 18 lands 7 seen 8 crew 5 saved 30 ideas 4 light 0.00 events 745
-14400 day 12 pwr 260.0000 h2o 128.6470 o2 74.9188 bio 70.7637 used 0.1064 mood 76.2586 ore 84.0000 parts 140.0000 machines 22 lands 7 seen 8 crew 6 saved 37 ideas 5 light 0.00 events 1463
-16800 day 14 pwr 60.0000 h2o 120.2574 o2 60.0000 bio 209.4667 used 0.1083 mood 81.0059 ore 66.7051 parts 244.0000 machines 25 lands 8 seen 9 crew 6 saved 49 ideas 6 light 0.00 events 1758
-end: day 15, won 0, over true, goals 18
-game 7, gentle world
-2400 day 2 pwr 87.9600 h2o 60.0000 o2 99.3012 bio 60.0000 used 41.9517 mood 65.3771 ore 12.0000 parts 70.0000 machines 6 lands 2 seen 4 crew 3 saved 4 ideas 0 light 0.00 events 79
-4800 day 4 pwr 62.2063 h2o 92.7584 o2 100.0000 bio 72.6239 used 0.0611 mood 74.8453 ore 24.0000 parts 50.0000 machines 8 lands 4 seen 7 crew 4 saved 9 ideas 0 light 0.00 events 151
-7200 day 6 pwr 86.4000 h2o 60.5729 o2 100.0000 bio 69.8842 used 0.0649 mood 74.5615 ore 6.0058 parts 52.0000 machines 11 lands 5 seen 7 crew 4 saved 15 ideas 0 light 0.00 events 386
-9600 day 8 pwr 85.2500 h2o 63.8117 o2 100.0000 bio 62.7503 used 0.0741 mood 80.2410 ore 6.0078 parts 59.0000 machines 18 lands 6 seen 7 crew 5 saved 21 ideas 0 light 0.00 events 465
-12000 day 10 pwr 76.5200 h2o 79.0844 o2 100.0000 bio 60.0000 used 0.0782 mood 65.8286 ore 6.0032 parts 85.0000 machines 24 lands 6 seen 7 crew 5 saved 32 ideas 0 light 0.00 events 923
-14400 day 12 pwr 153.4800 h2o 63.6682 o2 100.0000 bio 60.0000 used 0.0883 mood 73.3459 ore 12.6765 parts 180.0000 machines 25 lands 6 seen 8 crew 6 saved 47 ideas 0 light 0.00 events 1661
-16800 day 14 pwr 239.1200 h2o 60.0000 o2 159.9539 bio 106.9734 used 0.0928 mood 74.9753 ore 6.0000 parts 110.0000 machines 28 lands 8 seen 9 crew 6 saved 60 ideas 0 light 0.00 events 1776
-19200 day 16 pwr 260.0000 h2o 70.1371 o2 159.9178 bio 118.8341 used 0.1037 mood 74.9996 ore 17.7462 parts 170.0000 machines 29 lands 8 seen 9 crew 7 saved 70 ideas 0 light 0.00 events 1923
-21600 day 18 pwr 260.0000 h2o 60.6045 o2 159.8469 bio 154.6312 used 0.1085 mood 75.4534 ore 6.0006 parts 341.0000 machines 29 lands 8 seen 9 crew 7 saved 86 ideas 0 light 0.00 events 2069
-24000 day 20 pwr 260.0000 h2o 63.0142 o2 159.9159 bio 112.1292 used 0.1203 mood 69.0964 ore 6.0032 parts 430.0000 machines 30 lands 8 seen 9 crew 8 saved 98 ideas 0 light 0.00 events 2226
-26400 day 22 pwr 260.0000 h2o 127.9339 o2 159.8970 bio 109.0216 used 0.1254 mood 69.0014 ore 6.0042 parts 530.0000 machines 30 lands 8 seen 9 crew 8 saved 106 ideas 0 light 0.00 events 2390
-28800 day 24 pwr 260.0000 h2o 126.1719 o2 159.9568 bio 137.0140 used 0.1381 mood 69.0000 ore 6.0000 parts 697.0000 machines 29 lands 8 seen 9 crew 9 saved 119 ideas 0 light 0.00 events 2555
-31200 day 26 pwr 260.0000 h2o 60.6247 o2 159.7975 bio 138.0034 used 0.1434 mood 66.9403 ore 11.5310 parts 876.0000 machines 29 lands 8 seen 9 crew 9 saved 136 ideas 0 light 0.00 events 2695
-33600 day 28 pwr 260.0000 h2o 70.0303 o2 220.0000 bio 144.9926 used 0.1531 mood 65.6816 ore 6.0000 parts 1017.0000 machines 29 lands 8 seen 9 crew 10 saved 152 ideas 0 light 0.00 events 3138
-36000 day 30 pwr 260.0000 h2o 73.7954 o2 220.0000 bio 131.2140 used 0.1586 mood 63.0401 ore 6.0052 parts 1161.0000 machines 32 lands 8 seen 9 crew 10 saved 172 ideas 0 light 0.00 events 3300
-38400 day 32 pwr 260.0000 h2o 114.2173 o2 220.0000 bio 101.2405 used 0.1730 mood 63.0006 ore 6.0000 parts 1372.0000 machines 32 lands 8 seen 9 crew 11 saved 186 ideas 0 light 0.00 events 3464
-40800 day 34 pwr 180.0000 h2o 98.3067 o2 225.1144 bio 143.6891 used 0.1788 mood 62.9242 ore 6.0034 parts 1549.0000 machines 31 lands 8 seen 9 crew 11 saved 199 ideas 0 light 0.00 events 3637
-43200 day 36 pwr 260.0000 h2o 83.6580 o2 279.8345 bio 116.8364 used 0.1800 mood 68.8565 ore 6.0044 parts 1755.0000 machines 35 lands 8 seen 9 crew 11 saved 222 ideas 7 light 0.00 events 3846
-45600 day 38 pwr 260.0000 h2o 86.9526 o2 283.9183 bio 147.0221 used 0.1857 mood 76.7810 ore 6.0038 parts 1970.0000 machines 34 lands 8 seen 9 crew 11 saved 240 ideas 8 light 0.00 events 4024
-48000 day 40 pwr 260.0000 h2o 116.6362 o2 339.8628 bio 84.4852 used 0.2014 mood 76.9967 ore 6.0085 parts 2095.0000 machines 34 lands 8 seen 9 crew 12 saved 259 ideas 9 light 0.00 events 4229
-end: day 40, won 0, over false, goals 22
-game 8, gentle world
-2400 day 2 pwr 89.0200 h2o 60.0000 o2 98.0302 bio 62.4978 used 47.3454 mood 59.0081 ore 12.0000 parts 106.0000 machines 5 lands 1 seen 2 crew 3 saved 4 ideas 0 light 0.00 events 75
-4800 day 4 pwr 100.0000 h2o 76.3032 o2 74.2891 bio 74.2922 used 40.4081 mood 53.0956 ore 16.0000 parts 94.0000 machines 8 lands 3 seen 4 crew 4 saved 10 ideas 0 light 0.00 events 144
-7200 day 6 pwr 100.0000 h2o 60.0000 o2 60.0000 bio 60.0000 used 88.0359 mood 52.9922 ore 28.0000 parts 62.0000 machines 13 lands 4 seen 8 crew 4 saved 17 ideas 0 light 0.00 events 227
-9600 day 8 pwr 100.0000 h2o 91.4950 o2 81.6247 bio 92.8101 used 0.0741 mood 48.5683 ore 50.0000 parts 81.0000 machines 16 lands 4 seen 8 crew 5 saved 23 ideas 0 light 0.00 events 306
-12000 day 10 pwr 180.0000 h2o 88.7162 o2 159.9047 bio 99.3165 used 0.0782 mood 45.8690 ore 76.0000 parts 60.0000 machines 18 lands 5 seen 8 crew 5 saved 30 ideas 0 light 0.00 events 391
-14400 day 12 pwr 180.0000 h2o 78.8621 o2 159.8753 bio 60.0000 used 0.0883 mood 43.7765 ore 64.0000 parts 58.0000 machines 21 lands 5 seen 8 crew 6 saved 37 ideas 0 light 0.00 events 469
-16800 day 14 pwr 180.0000 h2o 122.6105 o2 159.9459 bio 88.7465 used 0.0928 mood 35.1441 ore 59.1968 parts 120.0000 machines 21 lands 6 seen 8 crew 6 saved 45 ideas 0 light 0.00 events 574
-19200 day 16 pwr 180.0000 h2o 133.3492 o2 159.8536 bio 60.0000 used 0.1037 mood 42.8000 ore 26.7285 parts 129.0000 machines 23 lands 7 seen 9 crew 7 saved 58 ideas 0 light 0.00 events 675
-21600 day 18 pwr 180.0000 h2o 155.0802 o2 159.8469 bio 71.7876 used 0.1085 mood 42.9970 ore 6.0035 parts 165.0000 machines 24 lands 8 seen 9 crew 7 saved 69 ideas 0 light 0.00 events 772
-24000 day 20 pwr 180.0000 h2o 143.3373 o2 159.8302 bio 149.5433 used 0.1203 mood 59.6468 ore 11.9725 parts 280.0000 machines 25 lands 8 seen 9 crew 8 saved 79 ideas 0 light 0.00 events 886
-26400 day 22 pwr 180.0000 h2o 140.1347 o2 160.0000 bio 152.2665 used 0.1254 mood 60.9798 ore 6.0071 parts 328.0000 machines 29 lands 8 seen 9 crew 8 saved 93 ideas 0 light 0.00 events 1001
-28800 day 24 pwr 180.0000 h2o 145.6440 o2 159.8486 bio 104.7832 used 0.1381 mood 60.9997 ore 6.0000 parts 448.0000 machines 31 lands 8 seen 9 crew 9 saved 111 ideas 0 light 0.00 events 1120
-31200 day 26 pwr 180.0000 h2o 202.4768 o2 159.9437 bio 145.4488 used 0.1434 mood 61.0000 ore 6.0000 parts 555.0000 machines 33 lands 8 seen 9 crew 9 saved 125 ideas 0 light 0.00 events 1238
-33600 day 28 pwr 180.0000 h2o 196.6732 o2 159.8945 bio 146.3939 used 0.1531 mood 59.8456 ore 6.0000 parts 677.0000 machines 36 lands 8 seen 9 crew 10 saved 141 ideas 0 light 0.00 events 1375
-36000 day 30 pwr 249.1287 h2o 201.2293 o2 159.7761 bio 91.6429 used 0.1586 mood 67.0597 ore 6.0000 parts 1055.0000 machines 37 lands 8 seen 9 crew 10 saved 154 ideas 6 light 0.00 events 1593
-38400 day 32 pwr 260.0000 h2o 201.1910 o2 159.8350 bio 60.0000 used 0.1730 mood 55.6875 ore 7.8121 parts 1360.0000 machines 36 lands 8 seen 9 crew 11 saved 173 ideas 6 light 0.00 events 2550
-40800 day 34 pwr 419.2079 h2o 195.5733 o2 159.8863 bio 62.6800 used 0.1788 mood 49.0425 ore 6.0204 parts 1489.0000 machines 37 lands 8 seen 9 crew 11 saved 185 ideas 7 light 0.00 events 3686
-43200 day 36 pwr 366.1662 h2o 187.2657 o2 159.7348 bio 118.3706 used 0.1895 mood 57.4086 ore 6.0205 parts 1610.0000 machines 37 lands 8 seen 9 crew 12 saved 193 ideas 8 light 0.00 events 5105
-45600 day 38 pwr 149.4589 h2o 158.0716 o2 159.7360 bio 278.6720 used 0.1955 mood 62.6605 ore 6.1671 parts 1794.0000 machines 36 lands 8 seen 9 crew 12 saved 215 ideas 9 light 0.00 events 5325
-48000 day 40 pwr 60.0000 h2o 177.4147 o2 60.0000 bio 111.2282 used 0.1005 mood 16.4835 ore 11.1488 parts 1962.0000 machines 35 lands 8 seen 9 crew 1 saved 229 ideas 9 light 0.00 events 7630
-end: day 40, won 0, over false, goals 25
-game 9, rocky world
-2400 day 2 pwr 90.1100 h2o 68.3527 o2 100.0000 bio 60.0000 used 44.5139 mood 59.0080 ore 12.0000 parts 76.0000 machines 5 lands 2 seen 3 crew 3 saved 4 ideas 0 light 0.00 events 83
-4800 day 4 pwr 81.9400 h2o 108.6270 o2 91.5916 bio 72.7424 used 0.0804 mood 59.0001 ore 38.0000 parts 79.0000 machines 10 lands 3 seen 5 crew 4 saved 9 ideas 0 light 0.00 events 151
-7200 day 6 pwr 94.0305 h2o 97.8188 o2 76.8820 bio 104.8974 used 0.0723 mood 59.0000 ore 64.0000 parts 70.0000 machines 11 lands 5 seen 6 crew 4 saved 15 ideas 0 light 0.00 events 220
-9600 day 8 pwr 117.0894 h2o 84.9596 o2 99.9765 bio 86.3477 used 0.0921 mood 63.6114 ore 90.0000 parts 59.0000 machines 13 lands 6 seen 8 crew 5 saved 22 ideas 0 light 0.00 events 617
-12000 day 10 pwr 180.0000 h2o 60.5378 o2 99.9729 bio 172.6886 used 0.0997 mood 61.4710 ore 86.0000 parts 59.0000 machines 16 lands 6 seen 9 crew 5 saved 30 ideas 0 light 0.00 events 741
-14400 day 12 pwr 100.0000 h2o 74.3761 o2 100.0000 bio 216.0579 used 0.1114 mood 61.0070 ore 82.0000 parts 58.0000 machines 19 lands 7 seen 9 crew 6 saved 42 ideas 0 light 0.00 events 832
-16800 day 14 pwr 100.0000 h2o 114.7154 o2 99.5512 bio 154.0303 used 0.1165 mood 61.0001 ore 76.0000 parts 65.0000 machines 24 lands 7 seen 9 crew 6 saved 53 ideas 0 light 0.00 events 932
-19200 day 16 pwr 100.0000 h2o 119.4565 o2 60.0000 bio 165.8880 used 0.0648 mood 21.5113 ore 64.0000 parts 58.0000 machines 25 lands 7 seen 9 crew 1 saved 65 ideas 0 light 0.00 events 1969
-end: day 17, won 0, over true, goals 8
-game 10, dim world
-2400 day 2 pwr 88.6600 h2o 65.0182 o2 84.7033 bio 79.0971 used 36.5196 mood 59.0080 ore 12.0000 parts 58.0000 machines 6 lands 2 seen 3 crew 3 saved 4 ideas 0 light 0.00 events 77
-4800 day 4 pwr 60.0000 h2o 60.0000 o2 80.9973 bio 66.8715 used 31.5107 mood 62.4880 ore 16.0000 parts 78.0000 machines 10 lands 3 seen 5 crew 4 saved 11 ideas 0 light 0.00 events 220
-7200 day 6 pwr 84.2600 h2o 60.0000 o2 70.9461 bio 95.0223 used 50.5704 mood 66.9326 ore 28.0000 parts 48.0000 machines 13 lands 4 seen 7 crew 4 saved 17 ideas 0 light 0.00 events 287
-9600 day 8 pwr 86.4000 h2o 60.0000 o2 220.0000 bio 60.0000 used 109.8235 mood 65.2940 ore 54.0000 parts 75.0000 machines 13 lands 5 seen 7 crew 5 saved 24 ideas 0 light 0.00 events 989
-12000 day 10 pwr 60.0000 h2o 60.3498 o2 220.0000 bio 66.5091 used 127.7219 mood 63.1160 ore 72.0000 parts 50.0000 machines 17 lands 5 seen 8 crew 5 saved 31 ideas 0 light 0.00 events 1854
-14400 day 12 pwr 100.0000 h2o 94.8082 o2 219.9800 bio 60.0000 used 98.8228 mood 59.0274 ore 76.0000 parts 82.0000 machines 17 lands 6 seen 8 crew 6 saved 42 ideas 0 light 0.00 events 2784
-16800 day 14 pwr 100.0000 h2o 99.9364 o2 219.8804 bio 85.3254 used 0.1005 mood 60.4720 ore 80.0000 parts 54.0000 machines 19 lands 7 seen 9 crew 6 saved 54 ideas 0 light 0.00 events 2904
-19200 day 16 pwr 100.0000 h2o 97.7737 o2 219.9265 bio 97.5467 used 0.0972 mood 75.9446 ore 68.0000 parts 85.0000 machines 22 lands 7 seen 9 crew 6 saved 64 ideas 0 light 0.00 events 3011
-21600 day 18 pwr 100.0000 h2o 99.9407 o2 219.9332 bio 78.9789 used 0.1017 mood 78.9544 ore 80.0000 parts 121.0000 machines 26 lands 7 seen 9 crew 6 saved 76 ideas 0 light 0.00 events 3155
-24000 day 20 pwr 100.0000 h2o 94.5245 o2 219.9630 bio 60.0000 used 0.1061 mood 83.1917 ore 60.0000 parts 97.0000 machines 27 lands 7 seen 9 crew 6 saved 84 ideas 0 light 0.00 events 3308
-26400 day 22 pwr 195.5846 h2o 128.5463 o2 219.8661 bio 72.0882 used 0.1106 mood 74.2477 ore 64.0000 parts 93.0000 machines 28 lands 8 seen 9 crew 6 saved 94 ideas 0 light 0.00 events 3456
-28800 day 24 pwr 260.0000 h2o 158.5095 o2 219.8741 bio 63.2558 used 0.1151 mood 74.7692 ore 32.0000 parts 125.0000 machines 32 lands 8 seen 9 crew 6 saved 106 ideas 0 light 0.00 events 3603
-31200 day 26 pwr 260.0000 h2o 219.9082 o2 279.9241 bio 79.2332 used 0.1195 mood 70.8531 ore 24.0000 parts 145.0000 machines 33 lands 8 seen 9 crew 6 saved 124 ideas 0 light 0.00 events 3790
-33600 day 28 pwr 260.0000 h2o 217.3786 o2 279.9765 bio 76.5843 used 0.1200 mood 75.4078 ore 11.3840 parts 232.0000 machines 32 lands 8 seen 9 crew 6 saved 134 ideas 0 light 0.00 events 4002
-36000 day 30 pwr 260.0000 h2o 207.0780 o2 279.8461 bio 71.3968 used 8.3894 mood 72.0509 ore 37.3840 parts 431.0000 machines 34 lands 8 seen 9 crew 6 saved 151 ideas 0 light 0.00 events 4209
-38400 day 32 pwr 260.0000 h2o 192.5749 o2 219.9088 bio 60.0000 used 34.4623 mood 72.0008 ore 47.3840 parts 551.0000 machines 32 lands 8 seen 9 crew 6 saved 165 ideas 0 light 0.00 events 4440
-40800 day 34 pwr 180.0000 h2o 220.0000 o2 219.8387 bio 67.9897 used 0.3001 mood 72.0000 ore 43.3840 parts 585.0000 machines 33 lands 8 seen 9 crew 6 saved 176 ideas 0 light 0.00 events 4620
-43200 day 36 pwr 180.0000 h2o 206.5386 o2 219.9520 bio 118.9749 used 58.1433 mood 72.0000 ore 29.1012 parts 623.0000 machines 33 lands 8 seen 9 crew 6 saved 184 ideas 0 light 0.00 events 4933
-45600 day 38 pwr 180.0000 h2o 219.9915 o2 219.9516 bio 108.9607 used 38.4256 mood 72.0000 ore 59.3835 parts 814.0000 machines 34 lands 8 seen 9 crew 6 saved 195 ideas 0 light 0.00 events 5252
-48000 day 40 pwr 93.9824 h2o 220.0000 o2 219.9043 bio 105.3494 used 121.1622 mood 72.0000 ore 46.0928 parts 968.0000 machines 34 lands 8 seen 9 crew 6 saved 202 ideas 0 light 0.00 events 5539
-end: day 40, won 0, over false, goals 16
-game 11, dim world
-2400 day 2 pwr 91.1200 h2o 70.2895 o2 99.9637 bio 79.0971 used 40.4860 mood 59.0082 ore 12.0000 parts 66.0000 machines 6 lands 1 seen 3 crew 3 saved 4 ideas 0 light 0.00 events 79
-4800 day 4 pwr 76.2555 h2o 61.3486 o2 97.1718 bio 60.0000 used 52.3260 mood 59.0001 ore 30.0000 parts 67.0000 machines 7 lands 4 seen 5 crew 4 saved 9 ideas 0 light 0.00 events 151
-7200 day 6 pwr 60.0000 h2o 70.8511 o2 94.1940 bio 60.0000 used 47.0389 mood 59.0000 ore 42.0000 parts 55.0000 machines 10 lands 5 seen 7 crew 4 saved 15 ideas 0 light 0.00 events 212
-9600 day 8 pwr 74.3892 h2o 112.3051 o2 99.9406 bio 93.0977 used 0.0939 mood 75.9530 ore 68.0000 parts 56.0000 machines 13 lands 6 seen 7 crew 5 saved 22 ideas 0 light 0.00 events 275
-12000 day 10 pwr 82.0900 h2o 138.6126 o2 99.9578 bio 99.6203 used 0.0967 mood 75.5219 ore 80.0000 parts 60.0000 machines 17 lands 6 seen 8 crew 5 saved 32 ideas 0 light 0.00 events 417
-14400 day 12 pwr 60.0000 h2o 203.5110 o2 99.9739 bio 60.0000 used 0.1092 mood 74.3935 ore 76.0000 parts 72.0000 machines 19 lands 6 seen 8 crew 6 saved 40 ideas 0 light 0.00 events 774
-16800 day 14 pwr 66.3304 h2o 275.5184 o2 100.0000 bio 97.7493 used 0.1203 mood 81.4611 ore 72.0000 parts 52.0000 machines 24 lands 6 seen 9 crew 6 saved 52 ideas 0 light 0.00 events 2034
-19200 day 16 pwr 60.0000 h2o 259.2356 o2 99.9375 bio 100.0000 used 44.6016 mood 76.8910 ore 56.8901 parts 70.0000 machines 27 lands 6 seen 9 crew 7 saved 70 ideas 0 light 0.00 events 3040
-21600 day 18 pwr 100.0000 h2o 279.9232 o2 159.8553 bio 84.8889 used 0.1197 mood 86.6123 ore 28.3790 parts 76.0000 machines 29 lands 7 seen 9 crew 7 saved 85 ideas 0 light 0.00 events 3401
-24000 day 20 pwr 91.0688 h2o 297.5694 o2 159.8883 bio 132.4451 used 0.1203 mood 86.9942 ore 6.0065 parts 156.0000 machines 28 lands 8 seen 9 crew 8 saved 96 ideas 0 light 0.00 events 3522
-26400 day 22 pwr 60.4744 h2o 339.8992 o2 219.8634 bio 130.9216 used 0.1254 mood 86.9566 ore 6.0055 parts 305.0000 machines 30 lands 8 seen 9 crew 8 saved 110 ideas 0 light 0.00 events 3705
-28800 day 24 pwr 67.3721 h2o 279.8727 o2 219.9056 bio 134.6700 used 0.1381 mood 82.7011 ore 6.0041 parts 549.0000 machines 29 lands 8 seen 9 crew 9 saved 123 ideas 0 light 0.00 events 3833
-31200 day 26 pwr 100.0000 h2o 279.8968 o2 219.8341 bio 101.2497 used 0.1434 mood 76.0197 ore 6.0014 parts 668.0000 machines 30 lands 8 seen 9 crew 9 saved 138 ideas 0 light 0.00 events 4545
-33600 day 28 pwr 100.0000 h2o 279.9347 o2 219.8031 bio 146.6463 used 0.1448 mood 74.9866 ore 7.5805 parts 852.0000 machines 30 lands 8 seen 9 crew 9 saved 152 ideas 0 light 0.00 events 4696
-36000 day 30 pwr 100.0000 h2o 279.8551 o2 219.8576 bio 90.6363 used 0.1500 mood 74.9998 ore 6.0073 parts 930.0000 machines 31 lands 8 seen 9 crew 9 saved 168 ideas 0 light 0.00 events 4855
-38400 day 32 pwr 66.1092 h2o 279.8943 o2 253.6916 bio 100.0282 used 0.1754 mood 75.0000 ore 10.0801 parts 1077.0000 machines 33 lands 8 seen 9 crew 9 saved 182 ideas 0 light 0.00 events 5064
-40800 day 34 pwr 180.0000 h2o 279.8672 o2 279.8299 bio 108.1380 used 0.1605 mood 70.5868 ore 6.0000 parts 1225.0000 machines 33 lands 8 seen 9 crew 9 saved 196 ideas 0 light 0.00 events 5426
-43200 day 36 pwr 180.0000 h2o 279.8360 o2 279.8067 bio 143.8913 used 0.1698 mood 74.9341 ore 9.5859 parts 1343.0000 machines 34 lands 8 seen 9 crew 9 saved 203 ideas 0 light 0.00 events 5628
-45600 day 38 pwr 180.0000 h2o 219.8637 o2 279.8150 bio 77.2506 used 0.1662 mood 76.0688 ore 6.0031 parts 1647.0000 machines 33 lands 8 seen 9 crew 9 saved 214 ideas 7 light 0.00 events 5863
-48000 day 40 pwr 360.0000 h2o 219.8483 o2 279.7651 bio 90.4892 used 0.1813 mood 69.1056 ore 6.0058 parts 1792.0000 machines 35 lands 8 seen 9 crew 10 saved 232 ideas 8 light 0.00 events 6100
-end: day 40, won 0, over false, goals 25
+2400 day 3 pwr 60.0000 h2o 64.0262 o2 85.1769 bio 78.5831 used 25.9093 mood 59.0149 ore 12.0000 parts 64.0000 machines 6 lands 2 seen 5 crew 3 saved 3 ideas 0 light 0.00 events 62
+4800 day 5 pwr 60.0000 h2o 60.0000 o2 60.0000 bio 70.7146 used 22.6979 mood 73.6157 ore 24.0000 parts 62.0000 machines 8 lands 4 seen 7 crew 4 saved 9 ideas 0 light 0.00 events 292
+7200 day 7 pwr 60.0000 h2o 60.0000 o2 83.8304 bio 109.3869 used 0.0771 mood 67.0988 ore 36.0000 parts 78.0000 machines 10 lands 4 seen 7 crew 4 saved 16 ideas 0 light 0.00 events 348
+9600 day 9 pwr 90.6018 h2o 60.0000 o2 78.6302 bio 151.0106 used 0.0762 mood 61.4317 ore 52.0000 parts 78.0000 machines 13 lands 5 seen 7 crew 5 saved 21 ideas 0 light 0.00 events 789
+12000 day 11 pwr 180.0000 h2o 103.9024 o2 62.3203 bio 156.4287 used 0.0803 mood 61.0064 ore 64.0000 parts 72.0000 machines 17 lands 7 seen 8 crew 5 saved 30 ideas 0 light 0.00 events 853
+14400 day 13 pwr 145.5287 h2o 104.5293 o2 94.7913 bio 132.5748 used 0.0905 mood 61.0001 ore 68.0000 parts 102.0000 machines 21 lands 7 seen 8 crew 6 saved 41 ideas 3 light 0.00 events 944
+16800 day 15 pwr 60.0000 h2o 140.7741 o2 106.0851 bio 139.2281 used 0.1045 mood 50.4682 ore 56.0000 parts 58.0000 machines 24 lands 7 seen 9 crew 6 saved 51 ideas 5 light 0.00 events 1385
+19200 day 17 pwr 60.0000 h2o 118.8443 o2 159.7613 bio 171.7666 used 0.1967 mood 42.2705 ore 68.0000 parts 110.0000 machines 25 lands 7 seen 9 crew 6 saved 63 ideas 6 light 0.00 events 3353
+21600 day 19 pwr 60.0000 h2o 154.1802 o2 151.9236 bio 152.9183 used 0.3286 mood 44.1984 ore 56.0000 parts 71.0000 machines 29 lands 7 seen 9 crew 6 saved 72 ideas 6 light 0.00 events 5197
+24000 day 21 pwr 131.6450 h2o 159.8707 o2 159.9327 bio 188.8852 used 0.1084 mood 54.5915 ore 62.9129 parts 54.0000 machines 29 lands 8 seen 9 crew 6 saved 86 ideas 7 light 0.00 events 7141
+26400 day 23 pwr 600.0000 h2o 159.4454 o2 159.9210 bio 214.5228 used 0.1128 mood 65.8296 ore 58.7860 parts 52.0000 machines 29 lands 8 seen 9 crew 6 saved 95 ideas 9 light 0.00 events 7286
+28800 day 25 pwr 956.2750 h2o 156.9075 o2 159.9471 bio 199.5596 used 0.1173 mood 65.9975 ore 74.4390 parts 105.0000 machines 33 lands 8 seen 9 crew 6 saved 113 ideas 10 light 0.00 events 7435
+31200 day 27 pwr 1400.0000 h2o 152.9019 o2 159.8971 bio 174.2877 used 0.1218 mood 72.3463 ore 58.8934 parts 47.0000 machines 34 lands 8 seen 9 crew 6 saved 127 ideas 11 light 0.00 events 7612
+33600 day 29 pwr 1400.0000 h2o 159.8585 o2 160.0000 bio 171.4192 used 0.1222 mood 73.8846 ore 65.0272 parts 72.0000 machines 34 lands 8 seen 9 crew 6 saved 139 ideas 12 light 0.00 events 7791
+36000 day 31 pwr 1400.0000 h2o 159.8426 o2 159.9703 bio 215.2911 used 0.1265 mood 73.9983 ore 63.5175 parts 102.0000 machines 35 lands 8 seen 9 crew 6 saved 155 ideas 13 light 0.00 events 7962
+38400 day 33 pwr 1400.0000 h2o 159.8239 o2 160.0000 bio 143.8246 used 0.1386 mood 74.0000 ore 60.9169 parts 72.0000 machines 35 lands 8 seen 9 crew 6 saved 166 ideas 14 light 0.00 events 8140
+40800 day 35 pwr 1400.0000 h2o 166.9693 o2 159.9928 bio 148.7691 used 0.1429 mood 74.0000 ore 66.0051 parts 78.0000 machines 36 lands 8 seen 9 crew 6 saved 178 ideas 15 light 0.00 events 8357
+43200 day 37 pwr 1400.0000 h2o 219.8431 o2 159.8634 bio 160.6601 used 0.1349 mood 80.8512 ore 65.5051 parts 116.0000 machines 36 lands 8 seen 9 crew 6 saved 193 ideas 16 light 0.00 events 8565
+45600 day 39 pwr 1400.0000 h2o 219.8566 o2 159.9762 bio 191.9529 used 0.1390 mood 81.9828 ore 68.2704 parts 115.0000 machines 36 lands 8 seen 9 crew 6 saved 201 ideas 16 light 0.00 events 8870
+48000 day 41 pwr 1400.0000 h2o 219.8360 o2 159.9710 bio 154.8575 used 0.1481 mood 86.7945 ore 47.8059 parts 82.0000 machines 36 lands 8 seen 9 crew 6 saved 214 ideas 17 light 0.00 events 9181
+end: day 41, won 0, over false, goals 21
+game 4, stormy world
+2400 day 3 pwr 64.0844 h2o 78.6465 o2 74.6326 bio 60.0000 used 2.3583 mood 65.9951 ore 12.0000 parts 80.0000 machines 5 lands 2 seen 7 crew 3 saved 4 ideas 0 light 0.00 events 69
+4800 day 5 pwr 60.0000 h2o 83.9419 o2 98.3872 bio 60.0000 used 0.0719 mood 66.9850 ore 24.0000 parts 56.0000 machines 6 lands 4 seen 8 crew 4 saved 10 ideas 0 light 0.00 events 126
+7200 day 7 pwr 60.0000 h2o 60.0000 o2 60.0000 bio 64.4608 used 49.2753 mood 56.2146 ore 36.0000 parts 56.0000 machines 9 lands 5 seen 8 crew 4 saved 19 ideas 0 light 0.00 events 1025
+9600 day 9 pwr 60.0000 h2o 60.0000 o2 60.0000 bio 60.0000 used 72.5605 mood 34.2121 ore 48.0000 parts 54.0000 machines 12 lands 6 seen 9 crew 5 saved 24 ideas 0 light 0.00 events 3080
+12000 day 11 pwr 60.0000 h2o 60.0000 o2 60.0000 bio 60.0000 used 129.7591 mood 13.4093 ore 49.9531 parts 68.0000 machines 15 lands 7 seen 9 crew 2 saved 30 ideas 2 light 0.00 events 5298
+end: day 11, won 0, over true, goals 9
+game 5, dry world
+2400 day 3 pwr 64.2379 h2o 60.0000 o2 91.9764 bio 60.0000 used 28.9188 mood 59.0149 ore 12.0000 parts 80.0000 machines 6 lands 2 seen 3 crew 3 saved 4 ideas 0 light 0.00 events 64
+4800 day 5 pwr 60.0000 h2o 68.9995 o2 81.0799 bio 60.0000 used 26.3533 mood 65.6599 ore 40.0000 parts 46.0000 machines 8 lands 4 seen 5 crew 4 saved 9 ideas 0 light 0.00 events 135
+7200 day 7 pwr 60.0000 h2o 60.0000 o2 84.6952 bio 105.1991 used 0.0747 mood 83.9741 ore 44.0000 parts 56.0000 machines 10 lands 5 seen 6 crew 4 saved 16 ideas 0 light 0.00 events 407
+9600 day 9 pwr 60.0000 h2o 60.4448 o2 96.8057 bio 163.2215 used 0.0908 mood 93.8339 ore 48.0000 parts 54.0000 machines 12 lands 6 seen 8 crew 5 saved 22 ideas 0 light 0.00 events 478
+12000 day 11 pwr 60.0000 h2o 63.6475 o2 99.9502 bio 173.5219 used 0.0969 mood 92.9449 ore 74.0000 parts 75.0000 machines 17 lands 7 seen 8 crew 5 saved 31 ideas 0 light 0.00 events 575
+14400 day 13 pwr 60.0000 h2o 60.0000 o2 95.7746 bio 190.9466 used 3.0042 mood 90.2173 ore 70.0000 parts 117.0000 machines 20 lands 7 seen 8 crew 6 saved 41 ideas 3 light 0.00 events 775
+16800 day 15 pwr 180.0000 h2o 60.0000 o2 99.8994 bio 202.4735 used 0.0760 mood 76.0982 ore 74.1392 parts 83.0000 machines 29 lands 7 seen 9 crew 6 saved 55 ideas 4 light 0.00 events 1136
+19200 day 17 pwr 180.0000 h2o 60.0000 o2 99.8553 bio 262.4846 used 0.0849 mood 73.4851 ore 20.7558 parts 112.0000 machines 31 lands 7 seen 9 crew 7 saved 70 ideas 5 light 0.00 events 1941
+21600 day 19 pwr 180.0000 h2o 60.0000 o2 99.8607 bio 267.9969 used 0.0887 mood 73.0749 ore 6.0009 parts 119.0000 machines 30 lands 8 seen 9 crew 7 saved 81 ideas 6 light 0.00 events 3029
+24000 day 21 pwr 260.0000 h2o 60.0000 o2 99.7798 bio 212.2778 used 0.0983 mood 70.0966 ore 14.7265 parts 290.0000 machines 32 lands 8 seen 9 crew 8 saved 90 ideas 8 light 0.00 events 4201
+26400 day 23 pwr 244.0215 h2o 60.0000 o2 99.8375 bio 274.2792 used 0.1023 mood 79.7830 ore 6.0041 parts 361.0000 machines 34 lands 8 seen 9 crew 8 saved 102 ideas 9 light 0.00 events 4900
+28800 day 25 pwr 260.0000 h2o 60.0000 o2 99.8212 bio 248.5024 used 0.1126 mood 72.8729 ore 6.0000 parts 621.0000 machines 33 lands 8 seen 9 crew 9 saved 120 ideas 10 light 0.00 events 6073
+31200 day 27 pwr 251.6295 h2o 60.0000 o2 99.8391 bio 268.4422 used 0.1169 mood 73.0509 ore 6.0065 parts 706.0000 machines 34 lands 8 seen 9 crew 9 saved 136 ideas 10 light 0.00 events 7009
+33600 day 29 pwr 220.0993 h2o 60.0000 o2 98.6522 bio 242.7314 used 0.1247 mood 83.6760 ore 6.0000 parts 909.0000 machines 34 lands 8 seen 9 crew 10 saved 151 ideas 12 light 0.00 events 8105
+36000 day 31 pwr 260.0000 h2o 60.0000 o2 99.8452 bio 227.5052 used 0.1291 mood 82.6895 ore 6.0035 parts 1012.0000 machines 35 lands 8 seen 9 crew 10 saved 161 ideas 13 light 0.00 events 9442
+38400 day 33 pwr 440.0000 h2o 60.0000 o2 99.8408 bio 230.1356 used 0.1407 mood 82.0776 ore 6.0068 parts 1120.0000 machines 36 lands 8 seen 9 crew 11 saved 180 ideas 13 light 0.00 events 10674
+40800 day 35 pwr 440.0000 h2o 60.0000 o2 99.8460 bio 238.6993 used 0.1453 mood 81.9303 ore 6.0090 parts 1288.0000 machines 36 lands 8 seen 9 crew 11 saved 195 ideas 14 light 0.00 events 12208
+43200 day 37 pwr 430.0612 h2o 60.0000 o2 99.7721 bio 274.8471 used 0.1540 mood 82.6316 ore 6.0051 parts 1418.0000 machines 35 lands 8 seen 9 crew 12 saved 214 ideas 14 light 0.00 events 13719
+45600 day 39 pwr 60.0000 h2o 64.0141 o2 95.1405 bio 244.5202 used 2.2061 mood 87.0190 ore 6.0004 parts 1602.0000 machines 35 lands 8 seen 9 crew 12 saved 232 ideas 15 light 0.00 events 14699
+48000 day 41 pwr 60.0000 h2o 133.5465 o2 93.2034 bio 60.0000 used 0.1860 mood 66.9330 ore 6.0069 parts 1775.0000 machines 35 lands 8 seen 9 crew 13 saved 252 ideas 16 light 0.00 events 17227
+end: day 41, won 0, over false, goals 22
+game 6, stormy world
+2400 day 3 pwr 64.0809 h2o 65.2260 o2 91.8303 bio 75.0480 used 19.4416 mood 59.0149 ore 12.0000 parts 62.0000 machines 6 lands 2 seen 6 crew 3 saved 4 ideas 0 light 0.00 events 64
+4800 day 5 pwr 60.0000 h2o 99.9956 o2 65.4815 bio 60.0000 used 23.5957 mood 66.6104 ore 24.0000 parts 66.0000 machines 10 lands 4 seen 6 crew 4 saved 11 ideas 0 light 0.00 events 127
+7200 day 7 pwr 135.8982 h2o 82.7710 o2 87.9494 bio 60.0000 used 16.2090 mood 71.5758 ore 36.0000 parts 58.0000 machines 13 lands 5 seen 7 crew 4 saved 17 ideas 0 light 0.00 events 191
+9600 day 9 pwr 150.9262 h2o 60.0000 o2 159.8925 bio 60.0000 used 59.1584 mood 65.7735 ore 48.0000 parts 84.0000 machines 16 lands 5 seen 8 crew 5 saved 21 ideas 0 light 0.00 events 270
+12000 day 11 pwr 149.2549 h2o 60.0000 o2 159.8931 bio 60.0000 used 124.4225 mood 72.3635 ore 72.0000 parts 49.0000 machines 19 lands 7 seen 8 crew 5 saved 30 ideas 0 light 0.00 events 1071
+14400 day 13 pwr 99.9161 h2o 158.2140 o2 159.8722 bio 74.8353 used 0.0905 mood 69.1329 ore 76.0000 parts 59.0000 machines 22 lands 7 seen 8 crew 6 saved 37 ideas 0 light 0.00 events 2206
+16800 day 15 pwr 177.2915 h2o 137.2892 o2 160.0000 bio 136.3622 used 0.1311 mood 84.1498 ore 64.0000 parts 161.0000 machines 25 lands 7 seen 9 crew 6 saved 47 ideas 0 light 0.00 events 2313
+19200 day 17 pwr 260.0000 h2o 138.6791 o2 160.0000 bio 162.4259 used 0.1279 mood 87.0304 ore 68.0000 parts 56.0000 machines 31 lands 8 seen 9 crew 7 saved 58 ideas 4 light 0.00 events 2431
+21600 day 19 pwr 260.0000 h2o 150.1868 o2 159.9460 bio 188.5220 used 0.1212 mood 87.0005 ore 76.0000 parts 118.0000 machines 32 lands 8 seen 9 crew 7 saved 71 ideas 5 light 0.00 events 2546
+24000 day 21 pwr 340.0000 h2o 166.1991 o2 159.9847 bio 193.0746 used 0.1257 mood 80.6954 ore 53.9321 parts 143.0000 machines 33 lands 8 seen 9 crew 7 saved 89 ideas 7 light 0.00 events 2691
+26400 day 23 pwr 340.0000 h2o 171.3566 o2 159.9914 bio 187.3623 used 0.1319 mood 78.0773 ore 24.6526 parts 375.0000 machines 31 lands 8 seen 9 crew 7 saved 106 ideas 8 light 0.00 events 2848
+28800 day 25 pwr 340.0000 h2o 111.1276 o2 159.9926 bio 200.7581 used 53.9990 mood 69.7886 ore 6.0065 parts 604.0000 machines 30 lands 8 seen 9 crew 8 saved 121 ideas 9 light 0.00 events 2973
+31200 day 27 pwr 244.7875 h2o 60.0000 o2 60.0000 bio 60.0000 used 140.0000 mood 21.8097 ore 6.0019 parts 743.0000 machines 32 lands 8 seen 9 crew 2 saved 140 ideas 10 light 0.00 events 5081
+end: day 27, won 0, over true, goals 22
+game 7, dry world
+2400 day 3 pwr 63.7968 h2o 60.0000 o2 87.6028 bio 60.0000 used 24.2514 mood 65.9879 ore 12.0000 parts 54.0000 machines 6 lands 1 seen 4 crew 3 saved 4 ideas 0 light 0.00 events 66
+4800 day 5 pwr 60.0000 h2o 68.5986 o2 80.8730 bio 66.8742 used 8.5083 mood 69.6047 ore 24.0000 parts 84.0000 machines 8 lands 3 seen 5 crew 4 saved 11 ideas 0 light 0.00 events 342
+7200 day 7 pwr 60.0000 h2o 60.0000 o2 106.6012 bio 61.2474 used 0.0753 mood 73.3959 ore 20.0000 parts 56.0000 machines 12 lands 5 seen 6 crew 4 saved 17 ideas 0 light 0.00 events 862
+9600 day 9 pwr 60.0000 h2o 60.0000 o2 98.5169 bio 60.0000 used 0.0841 mood 73.5024 ore 27.9765 parts 51.0000 machines 16 lands 5 seen 7 crew 5 saved 24 ideas 0 light 0.00 events 976
+12000 day 11 pwr 60.0000 h2o 97.8253 o2 61.5983 bio 60.0000 used 0.0880 mood 65.9568 ore 6.0069 parts 95.0000 machines 22 lands 6 seen 7 crew 5 saved 33 ideas 0 light 0.00 events 1158
+14400 day 13 pwr 180.0000 h2o 86.2422 o2 60.0000 bio 60.0000 used 0.0990 mood 68.3270 ore 6.0088 parts 225.0000 machines 23 lands 6 seen 7 crew 6 saved 45 ideas 0 light 0.00 events 1310
+16800 day 15 pwr 179.4657 h2o 69.7603 o2 60.0000 bio 60.0000 used 0.1048 mood 58.9810 ore 11.4351 parts 368.0000 machines 26 lands 6 seen 7 crew 6 saved 57 ideas 0 light 0.00 events 2645
+end: day 15, won 0, over true, goals 8
+game 8, dry world
+2400 day 3 pwr 64.0633 h2o 60.0000 o2 77.5475 bio 88.3559 used 26.1438 mood 59.0149 ore 12.0000 parts 68.0000 machines 5 lands 3 seen 4 crew 3 saved 4 ideas 0 light 0.00 events 66
+4800 day 5 pwr 60.0000 h2o 60.0000 o2 60.0000 bio 60.0000 used 44.1084 mood 59.0002 ore 24.0000 parts 46.0000 machines 12 lands 4 seen 7 crew 4 saved 11 ideas 1 light 0.00 events 143
+7200 day 7 pwr 60.0000 h2o 60.9424 o2 60.0000 bio 60.0000 used 0.0669 mood 59.0000 ore 36.0000 parts 48.0000 machines 13 lands 5 seen 9 crew 4 saved 18 ideas 3 light 0.00 events 229
+9600 day 9 pwr 100.0000 h2o 60.0000 o2 82.0758 bio 60.0000 used 0.0762 mood 52.2339 ore 70.0000 parts 67.0000 machines 20 lands 5 seen 9 crew 5 saved 26 ideas 4 light 0.00 events 1369
+12000 day 11 pwr 100.0000 h2o 64.9334 o2 159.8979 bio 60.0000 used 0.0803 mood 50.9837 ore 82.0000 parts 67.0000 machines 23 lands 6 seen 9 crew 5 saved 37 ideas 5 light 0.00 events 2118
+14400 day 13 pwr 100.0000 h2o 60.0000 o2 159.9088 bio 60.0000 used 0.0905 mood 33.2860 ore 86.0000 parts 57.0000 machines 27 lands 6 seen 9 crew 6 saved 45 ideas 6 light 0.00 events 3499
+16800 day 15 pwr 100.0000 h2o 60.0000 o2 159.8682 bio 60.0000 used 0.0950 mood 31.4254 ore 98.0000 parts 73.0000 machines 27 lands 7 seen 9 crew 6 saved 57 ideas 7 light 0.00 events 4537
+19200 day 17 pwr 100.0000 h2o 60.0000 o2 159.8954 bio 60.0000 used 0.1061 mood 28.8882 ore 78.0000 parts 98.0000 machines 27 lands 8 seen 9 crew 7 saved 74 ideas 8 light 0.00 events 5728
+21600 day 19 pwr 100.0000 h2o 69.1479 o2 159.8986 bio 60.0000 used 0.1108 mood 44.6900 ore 74.0000 parts 106.0000 machines 30 lands 8 seen 9 crew 7 saved 89 ideas 8 light 0.00 events 6960
+24000 day 21 pwr 124.8508 h2o 73.0562 o2 159.9150 bio 60.0000 used 0.1228 mood 46.4295 ore 76.0000 parts 54.0000 machines 32 lands 8 seen 9 crew 8 saved 106 ideas 9 light 0.00 events 8300
+26400 day 23 pwr 180.0000 h2o 79.8614 o2 160.0000 bio 60.0000 used 0.1050 mood 6.9051 ore 78.0000 parts 81.0000 machines 34 lands 8 seen 9 crew 4 saved 123 ideas 10 light 0.00 events 10253
+28800 day 25 pwr 180.0000 h2o 153.5895 o2 159.8847 bio 60.0000 used 0.0938 mood 0.1032 ore 82.0000 parts 169.0000 machines 33 lands 8 seen 9 crew 3 saved 137 ideas 11 light 0.00 events 12070
+end: day 26, won 0, over true, goals 12
+game 9, stormy world
+2400 day 3 pwr 64.0793 h2o 82.3409 o2 83.9141 bio 60.0000 used 21.0066 mood 59.0149 ore 12.0000 parts 76.0000 machines 5 lands 2 seen 3 crew 3 saved 4 ideas 0 light 0.00 events 60
+4800 day 5 pwr 60.0000 h2o 90.2045 o2 99.9279 bio 71.0221 used 0.0790 mood 59.0002 ore 24.0000 parts 58.0000 machines 9 lands 4 seen 5 crew 4 saved 11 ideas 0 light 0.00 events 127
+7200 day 7 pwr 88.2006 h2o 94.3471 o2 88.2235 bio 60.0000 used 0.0844 mood 63.9578 ore 36.0000 parts 60.0000 machines 11 lands 5 seen 9 crew 4 saved 18 ideas 0 light 0.00 events 191
+9600 day 9 pwr 87.3275 h2o 141.1679 o2 99.9038 bio 60.0000 used 0.0930 mood 64.3454 ore 56.0000 parts 66.0000 machines 13 lands 6 seen 9 crew 5 saved 25 ideas 0 light 0.00 events 261
+12000 day 11 pwr 60.0000 h2o 145.8858 o2 99.9308 bio 60.0000 used 0.0982 mood 73.5082 ore 76.0000 parts 67.0000 machines 15 lands 7 seen 9 crew 5 saved 33 ideas 0 light 0.00 events 940
+14400 day 13 pwr 60.0000 h2o 127.5763 o2 159.9747 bio 73.0890 used 0.1188 mood 67.0764 ore 64.0000 parts 51.0000 machines 17 lands 7 seen 9 crew 6 saved 45 ideas 0 light 0.00 events 1045
+16800 day 15 pwr 60.0000 h2o 99.0385 o2 143.1384 bio 62.4561 used 11.9678 mood 57.8184 ore 68.0000 parts 47.0000 machines 23 lands 7 seen 9 crew 6 saved 56 ideas 0 light 0.00 events 1578
+19200 day 17 pwr 60.0000 h2o 75.9867 o2 137.8449 bio 92.3378 used 15.7648 mood 62.6620 ore 64.0000 parts 57.0000 machines 25 lands 7 seen 9 crew 7 saved 68 ideas 0 light 0.00 events 2076
+21600 day 19 pwr 60.0000 h2o 87.8223 o2 161.3884 bio 120.7320 used 17.5729 mood 62.4196 ore 82.0000 parts 93.0000 machines 26 lands 8 seen 9 crew 7 saved 84 ideas 0 light 0.00 events 2672
+24000 day 21 pwr 60.0000 h2o 60.0023 o2 184.1360 bio 60.0000 used 25.5053 mood 69.7351 ore 58.5522 parts 74.0000 machines 27 lands 8 seen 9 crew 8 saved 96 ideas 0 light 0.00 events 3236
+26400 day 23 pwr 60.0000 h2o 82.7827 o2 279.8195 bio 67.4174 used 0.1279 mood 67.0761 ore 6.0064 parts 62.0000 machines 30 lands 8 seen 9 crew 8 saved 110 ideas 0 light 0.00 events 3772
+28800 day 25 pwr 100.0000 h2o 130.1643 o2 279.8903 bio 141.2152 used 0.1408 mood 67.3963 ore 6.0097 parts 187.0000 machines 32 lands 8 seen 9 crew 9 saved 124 ideas 0 light 0.00 events 3941
+31200 day 27 pwr 100.0000 h2o 115.5945 o2 279.8257 bio 70.4408 used 0.1461 mood 67.0059 ore 6.0090 parts 489.0000 machines 32 lands 8 seen 9 crew 9 saved 138 ideas 6 light 0.00 events 4118
+33600 day 29 pwr 90.7910 h2o 85.0541 o2 279.8127 bio 138.7721 used 0.1474 mood 63.2540 ore 6.0011 parts 607.0000 machines 33 lands 8 seen 9 crew 9 saved 153 ideas 7 light 0.00 events 4299
+36000 day 31 pwr 68.8190 h2o 82.3317 o2 279.9248 bio 140.7751 used 0.1526 mood 58.4245 ore 6.0073 parts 723.0000 machines 33 lands 8 seen 9 crew 9 saved 162 ideas 8 light 0.00 events 4478
+38400 day 33 pwr 178.9186 h2o 111.4160 o2 279.8360 bio 102.6552 used 0.1669 mood 60.9615 ore 6.0080 parts 865.0000 machines 33 lands 8 seen 9 crew 10 saved 175 ideas 8 light 0.00 events 4645
+40800 day 35 pwr 180.0000 h2o 147.7864 o2 279.8667 bio 107.1507 used 0.1379 mood 60.9994 ore 6.0000 parts 991.0000 machines 34 lands 8 seen 9 crew 10 saved 192 ideas 9 light 0.00 events 4843
+43200 day 37 pwr 179.9921 h2o 128.6473 o2 279.9303 bio 107.7466 used 0.1463 mood 65.6533 ore 6.0075 parts 1159.0000 machines 34 lands 8 seen 9 crew 11 saved 203 ideas 10 light 0.00 events 5061
+45600 day 39 pwr 180.0000 h2o 102.5096 o2 279.9564 bio 151.5025 used 0.1508 mood 58.0420 ore 6.0071 parts 1330.0000 machines 35 lands 8 seen 9 crew 11 saved 218 ideas 10 light 0.00 events 5253
+48000 day 41 pwr 177.8456 h2o 86.6682 o2 279.7403 bio 151.3706 used 0.1635 mood 66.5388 ore 6.0016 parts 1555.0000 machines 33 lands 8 seen 9 crew 12 saved 228 ideas 11 light 0.00 events 5439
+end: day 41, won 0, over false, goals 22
+game 10, gentle world
+2400 day 3 pwr 144.1069 h2o 78.8976 o2 87.4462 bio 75.6628 used 32.4895 mood 59.0149 ore 12.0000 parts 78.0000 machines 7 lands 2 seen 3 crew 3 saved 5 ideas 0 light 0.00 events 65
+4800 day 5 pwr 145.7026 h2o 86.2538 o2 89.0683 bio 60.0000 used 38.7342 mood 66.7565 ore 24.0000 parts 48.0000 machines 11 lands 3 seen 5 crew 4 saved 11 ideas 0 light 0.00 events 131
+7200 day 7 pwr 180.0000 h2o 71.4800 o2 99.9056 bio 64.3869 used 61.2909 mood 67.7828 ore 28.0000 parts 66.0000 machines 11 lands 4 seen 7 crew 4 saved 15 ideas 0 light 0.00 events 199
+9600 day 9 pwr 180.0000 h2o 157.4664 o2 99.8988 bio 60.0000 used 0.0920 mood 65.5096 ore 40.0000 parts 74.0000 machines 12 lands 6 seen 7 crew 5 saved 21 ideas 0 light 0.00 events 818
+12000 day 11 pwr 180.0000 h2o 155.3626 o2 99.9394 bio 60.0000 used 0.0940 mood 73.3287 ore 68.0000 parts 52.0000 machines 18 lands 7 seen 8 crew 5 saved 29 ideas 0 light 0.00 events 901
+14400 day 13 pwr 260.0000 h2o 159.9308 o2 99.9741 bio 60.0000 used 0.1024 mood 63.0080 ore 70.0000 parts 89.0000 machines 20 lands 7 seen 9 crew 6 saved 38 ideas 0 light 0.00 events 1493
+16800 day 15 pwr 260.0000 h2o 159.9184 o2 99.9739 bio 60.0000 used 0.0950 mood 68.2680 ore 66.0000 parts 83.0000 machines 25 lands 7 seen 9 crew 6 saved 48 ideas 0 light 0.00 events 1589
+19200 day 17 pwr 260.0000 h2o 159.9336 o2 159.8502 bio 60.0000 used 0.1061 mood 65.8056 ore 54.0000 parts 56.0000 machines 31 lands 7 seen 9 crew 7 saved 57 ideas 0 light 0.00 events 2517
+21600 day 19 pwr 340.0000 h2o 159.8966 o2 159.9978 bio 60.0000 used 0.1108 mood 59.2486 ore 58.2275 parts 73.0000 machines 32 lands 7 seen 9 crew 7 saved 67 ideas 0 light 0.00 events 3747
+24000 day 21 pwr 313.4159 h2o 260.9807 o2 159.8586 bio 60.0000 used 0.1228 mood 66.8996 ore 72.0011 parts 149.0000 machines 32 lands 7 seen 9 crew 8 saved 78 ideas 0 light 0.00 events 4822
+26400 day 23 pwr 340.0000 h2o 339.9146 o2 159.9801 bio 60.0000 used 0.1279 mood 80.6003 ore 72.0011 parts 86.0000 machines 33 lands 8 seen 9 crew 8 saved 87 ideas 0 light 0.00 events 5937
+28800 day 25 pwr 340.0000 h2o 339.9044 o2 159.8013 bio 60.0000 used 0.1408 mood 79.6104 ore 27.1283 parts 86.0000 machines 33 lands 8 seen 9 crew 9 saved 95 ideas 0 light 0.00 events 7014
+31200 day 27 pwr 340.0000 h2o 339.8662 o2 159.9661 bio 60.0000 used 0.1461 mood 83.0692 ore 6.0053 parts 116.0000 machines 34 lands 8 seen 9 crew 9 saved 104 ideas 0 light 0.00 events 8011
+33600 day 29 pwr 340.0000 h2o 339.9020 o2 160.0000 bio 60.0000 used 0.1474 mood 84.5092 ore 20.1050 parts 215.0000 machines 34 lands 8 seen 9 crew 9 saved 115 ideas 0 light 0.00 events 9101
+36000 day 31 pwr 340.0000 h2o 339.8954 o2 159.8354 bio 60.0000 used 0.1526 mood 67.1058 ore 63.5056 parts 270.0000 machines 35 lands 8 seen 9 crew 9 saved 121 ideas 0 light 0.00 events 10519
+38400 day 33 pwr 340.0000 h2o 339.8563 o2 159.8474 bio 60.0000 used 0.1622 mood 72.7946 ore 57.1967 parts 331.0000 machines 33 lands 8 seen 9 crew 9 saved 131 ideas 0 light 0.00 events 11158
+40800 day 35 pwr 420.0000 h2o 339.8393 o2 159.8327 bio 60.0000 used 0.1675 mood 67.5310 ore 14.6422 parts 160.0000 machines 34 lands 8 seen 9 crew 9 saved 143 ideas 0 light 0.00 events 11545
+43200 day 37 pwr 420.0000 h2o 339.8310 o2 219.8301 bio 60.0000 used 0.1683 mood 67.6278 ore 48.4562 parts 221.0000 machines 34 lands 8 seen 9 crew 9 saved 151 ideas 0 light 0.00 events 12111
+45600 day 39 pwr 420.0000 h2o 339.8496 o2 219.9576 bio 60.0000 used 0.1735 mood 64.1899 ore 48.7528 parts 206.0000 machines 35 lands 8 seen 9 crew 9 saved 157 ideas 0 light 0.00 events 12634
+48000 day 41 pwr 420.0000 h2o 339.9016 o2 220.0000 bio 60.0000 used 0.1787 mood 64.3454 ore 60.9836 parts 288.0000 machines 36 lands 8 seen 9 crew 9 saved 167 ideas 0 light 0.00 events 12842
+end: day 41, won 0, over false, goals 16
+game 11, gentle world
+2400 day 3 pwr 64.0835 h2o 85.8852 o2 86.7723 bio 76.4826 used 18.6335 mood 59.0149 ore 12.0000 parts 60.0000 machines 5 lands 1 seen 4 crew 3 saved 4 ideas 0 light 0.00 events 64
+4800 day 5 pwr 60.0000 h2o 70.7629 o2 87.7379 bio 60.0000 used 5.2012 mood 55.9749 ore 30.0000 parts 69.0000 machines 7 lands 3 seen 4 crew 4 saved 10 ideas 0 light 0.00 events 263
+7200 day 7 pwr 60.0000 h2o 86.5874 o2 60.0000 bio 60.0000 used 0.0865 mood 74.8473 ore 42.0000 parts 47.0000 machines 11 lands 4 seen 5 crew 4 saved 16 ideas 0 light 0.00 events 646
+9600 day 9 pwr 60.0000 h2o 79.5906 o2 99.8925 bio 87.2000 used 0.0762 mood 75.9915 ore 62.0000 parts 119.0000 machines 13 lands 4 seen 5 crew 5 saved 25 ideas 0 light 0.00 events 904
+12000 day 11 pwr 100.0000 h2o 87.4608 o2 99.8866 bio 88.6827 used 0.0803 mood 65.0548 ore 31.1399 parts 63.0000 machines 18 lands 6 seen 7 crew 5 saved 33 ideas 2 light 0.00 events 992
+14400 day 13 pwr 60.0000 h2o 77.9118 o2 63.7114 bio 60.0000 used 25.8089 mood 70.2615 ore 13.3742 parts 267.0000 machines 19 lands 6 seen 7 crew 6 saved 45 ideas 4 light 0.00 events 1539
+16800 day 15 pwr 60.0000 h2o 129.2073 o2 60.0000 bio 60.0000 used 49.5436 mood 64.9332 ore 6.0059 parts 159.0000 machines 24 lands 7 seen 8 crew 6 saved 57 ideas 5 light 0.00 events 2904
+19200 day 17 pwr 60.0000 h2o 117.2673 o2 60.0000 bio 60.0000 used 106.7950 mood 25.5253 ore 6.0074 parts 103.0000 machines 29 lands 8 seen 9 crew 7 saved 78 ideas 5 light 0.00 events 5110
+21600 day 19 pwr 100.0000 h2o 219.9134 o2 99.8516 bio 110.5208 used 0.1108 mood 82.6839 ore 6.0073 parts 216.0000 machines 30 lands 8 seen 9 crew 7 saved 93 ideas 6 light 0.00 events 5536
+24000 day 21 pwr 100.0000 h2o 279.8892 o2 100.0000 bio 141.0827 used 0.1228 mood 86.9355 ore 6.0029 parts 488.0000 machines 29 lands 8 seen 9 crew 8 saved 113 ideas 7 light 0.00 events 5683
+26400 day 23 pwr 100.0000 h2o 279.9056 o2 99.8523 bio 132.7442 used 0.1279 mood 85.7877 ore 6.0051 parts 575.0000 machines 31 lands 8 seen 9 crew 8 saved 134 ideas 8 light 0.00 events 5849
+28800 day 25 pwr 180.0000 h2o 219.9548 o2 99.9248 bio 152.2242 used 0.1126 mood 86.7082 ore 6.0089 parts 784.0000 machines 31 lands 8 seen 9 crew 9 saved 152 ideas 9 light 0.00 events 6035
+31200 day 27 pwr 180.0000 h2o 219.8876 o2 99.7991 bio 142.0382 used 0.1169 mood 82.3237 ore 6.0066 parts 908.0000 machines 33 lands 8 seen 9 crew 9 saved 177 ideas 10 light 0.00 events 6241
+33600 day 29 pwr 180.0000 h2o 219.8998 o2 107.2495 bio 91.0524 used 0.1247 mood 80.8368 ore 6.0000 parts 993.0000 machines 35 lands 8 seen 9 crew 10 saved 189 ideas 11 light 0.00 events 6510
+36000 day 31 pwr 360.0000 h2o 219.8922 o2 159.8824 bio 155.9950 used 0.1291 mood 80.9976 ore 6.0085 parts 1173.0000 machines 35 lands 8 seen 9 crew 10 saved 211 ideas 12 light 0.00 events 6718
+38400 day 33 pwr 360.0000 h2o 219.8698 o2 159.7910 bio 110.6392 used 0.1407 mood 81.0000 ore 6.0047 parts 1347.0000 machines 35 lands 8 seen 9 crew 11 saved 233 ideas 12 light 0.00 events 6928
+40800 day 35 pwr 360.0000 h2o 219.8268 o2 159.7692 bio 93.8858 used 0.1453 mood 81.0000 ore 6.0000 parts 1543.0000 machines 34 lands 8 seen 9 crew 11 saved 258 ideas 13 light 0.00 events 7131
+43200 day 37 pwr 360.0000 h2o 219.9223 o2 159.8370 bio 130.5056 used 0.1540 mood 80.8170 ore 6.0000 parts 1691.0000 machines 34 lands 8 seen 9 crew 12 saved 275 ideas 14 light 0.00 events 7329
+45600 day 39 pwr 360.0000 h2o 159.8622 o2 156.3583 bio 100.0468 used 0.1588 mood 80.9973 ore 6.0000 parts 1833.0000 machines 33 lands 8 seen 9 crew 12 saved 294 ideas 15 light 0.00 events 7540
+48000 day 41 pwr 360.0000 h2o 159.8311 o2 159.7273 bio 121.6137 used 0.1717 mood 75.3756 ore 6.0091 parts 2070.0000 machines 34 lands 8 seen 9 crew 13 saved 314 ideas 15 light 0.00 events 7758
+end: day 41, won 0, over false, goals 25
 game 12, gentle world
-2400 day 2 pwr 88.6600 h2o 72.6739 o2 85.2386 bio 79.0971 used 19.5832 mood 59.0080 ore 12.0000 parts 62.0000 machines 7 lands 2 seen 5 crew 3 saved 4 ideas 0 light 0.00 events 86
-4800 day 4 pwr 83.6200 h2o 90.5357 o2 86.7362 bio 60.0000 used 30.1480 mood 59.0001 ore 34.3948 parts 60.0000 machines 10 lands 4 seen 6 crew 4 saved 9 ideas 0 light 0.00 events 151
-7200 day 6 pwr 60.0000 h2o 80.3644 o2 81.0817 bio 60.0000 used 64.1228 mood 58.0587 ore 6.6221 parts 98.0000 machines 15 lands 5 seen 7 crew 4 saved 16 ideas 0 light 0.00 events 672
-9600 day 8 pwr 78.4635 h2o 92.4390 o2 71.5385 bio 130.4198 used 63.2729 mood 58.9539 ore 6.0049 parts 84.0000 machines 18 lands 6 seen 9 crew 5 saved 22 ideas 0 light 0.00 events 808
-12000 day 10 pwr 100.0000 h2o 71.2114 o2 60.0000 bio 176.7894 used 0.0819 mood 50.6142 ore 6.0085 parts 54.0000 machines 22 lands 7 seen 9 crew 5 saved 31 ideas 0 light 0.00 events 1251
-14400 day 12 pwr 180.0000 h2o 66.7296 o2 60.0000 bio 206.7170 used 4.1430 mood 54.4595 ore 6.0040 parts 120.0000 machines 25 lands 7 seen 9 crew 6 saved 43 ideas 0 light 0.00 events 1604
-16800 day 14 pwr 180.0000 h2o 80.5208 o2 95.5142 bio 199.4350 used 0.0928 mood 57.2903 ore 6.0022 parts 72.0000 machines 26 lands 8 seen 9 crew 6 saved 51 ideas 0 light 0.00 events 1707
-19200 day 16 pwr 260.0000 h2o 99.9336 o2 99.8536 bio 200.4739 used 0.1037 mood 72.8545 ore 6.0000 parts 200.0000 machines 28 lands 8 seen 9 crew 7 saved 62 ideas 0 light 0.00 events 1813
-21600 day 18 pwr 340.0000 h2o 99.9336 o2 89.0552 bio 178.9447 used 0.1085 mood 78.9082 ore 6.0000 parts 222.0000 machines 32 lands 8 seen 9 crew 7 saved 78 ideas 0 light 0.00 events 1927
-24000 day 20 pwr 239.5854 h2o 99.9273 o2 99.8302 bio 205.9890 used 0.1203 mood 81.4936 ore 6.0080 parts 440.0000 machines 33 lands 8 seen 9 crew 8 saved 93 ideas 0 light 0.00 events 2052
-26400 day 22 pwr 418.4103 h2o 99.8930 o2 93.9770 bio 181.6749 used 0.1254 mood 61.3062 ore 6.0043 parts 619.0000 machines 33 lands 8 seen 9 crew 8 saved 106 ideas 0 light 0.00 events 2162
-28800 day 24 pwr 420.0000 h2o 99.8724 o2 90.8889 bio 208.8762 used 0.1502 mood 60.8832 ore 8.7762 parts 769.0000 machines 33 lands 8 seen 9 crew 9 saved 122 ideas 0 light 0.00 events 2337
-31200 day 26 pwr 319.8495 h2o 99.8643 o2 99.1906 bio 249.8338 used 0.1503 mood 62.6760 ore 8.6963 parts 938.0000 machines 31 lands 8 seen 9 crew 9 saved 133 ideas 0 light 0.00 events 2465
-33600 day 28 pwr 305.0913 h2o 99.9162 o2 99.8760 bio 223.9822 used 0.1531 mood 68.9055 ore 12.5623 parts 989.0000 machines 32 lands 8 seen 9 crew 10 saved 148 ideas 0 light 0.00 events 2622
-36000 day 30 pwr 420.0000 h2o 99.8465 o2 99.8393 bio 218.4256 used 0.1700 mood 75.0294 ore 8.0653 parts 1056.0000 machines 34 lands 8 seen 9 crew 10 saved 156 ideas 0 light 0.00 events 2782
-38400 day 32 pwr 420.0000 h2o 99.8487 o2 99.8770 bio 257.8393 used 0.1861 mood 68.2023 ore 7.0162 parts 1171.0000 machines 36 lands 8 seen 9 crew 11 saved 173 ideas 0 light 0.00 events 2952
-40800 day 34 pwr 396.6285 h2o 99.8932 o2 99.8331 bio 268.0271 used 0.1923 mood 71.9194 ore 6.7172 parts 1376.0000 machines 36 lands 8 seen 9 crew 11 saved 193 ideas 0 light 0.00 events 3124
-43200 day 36 pwr 396.8240 h2o 72.0117 o2 159.9269 bio 271.4380 used 0.1895 mood 71.9988 ore 6.0099 parts 1519.0000 machines 36 lands 8 seen 9 crew 12 saved 206 ideas 0 light 0.00 events 3272
-45600 day 38 pwr 410.7498 h2o 73.9337 o2 159.7528 bio 321.7872 used 0.1955 mood 72.0000 ore 6.1659 parts 1613.0000 machines 36 lands 8 seen 9 crew 12 saved 224 ideas 0 light 0.00 events 3447
-48000 day 40 pwr 420.0000 h2o 70.4756 o2 159.7156 bio 359.3354 used 0.2014 mood 66.3294 ore 6.0176 parts 1808.0000 machines 36 lands 8 seen 9 crew 12 saved 235 ideas 0 light 0.00 events 3652
-end: day 40, won 0, over false, goals 16
+2400 day 3 pwr 64.2418 h2o 68.3309 o2 77.9098 bio 76.2776 used 19.1348 mood 59.0149 ore 12.0000 parts 58.0000 machines 5 lands 2 seen 5 crew 3 saved 4 ideas 0 light 0.00 events 65
+4800 day 5 pwr 100.0000 h2o 70.7761 o2 60.0000 bio 60.0000 used 14.3472 mood 53.1174 ore 36.0000 parts 66.0000 machines 8 lands 4 seen 7 crew 4 saved 10 ideas 0 light 0.00 events 186
+7200 day 7 pwr 100.0000 h2o 99.9374 o2 60.0000 bio 64.3869 used 0.0758 mood 53.0018 ore 48.0000 parts 56.0000 machines 9 lands 6 seen 7 crew 4 saved 16 ideas 0 light 0.00 events 243
+9600 day 9 pwr 100.0000 h2o 99.9467 o2 60.0000 bio 60.0000 used 0.0919 mood 65.1574 ore 60.0000 parts 70.0000 machines 16 lands 6 seen 8 crew 5 saved 24 ideas 0 light 0.00 events 891
+12000 day 11 pwr 180.0000 h2o 99.9214 o2 60.0000 bio 60.0000 used 0.0966 mood 58.0753 ore 53.9568 parts 78.0000 machines 20 lands 7 seen 9 crew 5 saved 34 ideas 0 light 0.00 events 1347
+14400 day 13 pwr 180.0000 h2o 124.2083 o2 99.9416 bio 60.0000 used 0.1083 mood 54.7717 ore 6.0091 parts 70.0000 machines 22 lands 7 seen 9 crew 6 saved 46 ideas 0 light 0.00 events 1938
+16800 day 15 pwr 180.0000 h2o 159.9030 o2 99.9026 bio 91.5269 used 0.1056 mood 60.9069 ore 6.0066 parts 71.0000 machines 25 lands 8 seen 9 crew 6 saved 54 ideas 0 light 0.00 events 2042
+19200 day 17 pwr 180.0000 h2o 159.9050 o2 99.9550 bio 103.2573 used 0.1168 mood 60.9986 ore 6.0000 parts 248.0000 machines 26 lands 8 seen 9 crew 7 saved 62 ideas 0 light 0.00 events 2152
+21600 day 19 pwr 260.0000 h2o 159.9013 o2 99.9688 bio 99.0125 used 0.1364 mood 80.2266 ore 6.0000 parts 367.0000 machines 30 lands 8 seen 9 crew 7 saved 75 ideas 0 light 0.00 events 2282
+24000 day 21 pwr 340.0000 h2o 159.9626 o2 99.8266 bio 184.0292 used 0.0983 mood 81.9735 ore 6.0012 parts 637.0000 machines 30 lands 8 seen 9 crew 8 saved 98 ideas 5 light 0.00 events 2434
+26400 day 23 pwr 340.0000 h2o 219.9037 o2 99.9294 bio 150.5258 used 0.1264 mood 81.9996 ore 6.0047 parts 766.0000 machines 31 lands 8 seen 9 crew 8 saved 114 ideas 5 light 0.00 events 2556
+28800 day 25 pwr 420.0000 h2o 219.8910 o2 99.8645 bio 214.7706 used 0.1333 mood 80.7051 ore 9.6606 parts 948.0000 machines 32 lands 8 seen 9 crew 9 saved 128 ideas 5 light 0.00 events 2715
+31200 day 27 pwr 340.0000 h2o 219.9019 o2 99.8279 bio 205.5187 used 0.1169 mood 84.9118 ore 6.0096 parts 1087.0000 machines 31 lands 8 seen 9 crew 9 saved 146 ideas 5 light 0.00 events 2877
+33600 day 29 pwr 340.0000 h2o 219.9136 o2 99.7800 bio 193.2514 used 0.1247 mood 83.6723 ore 6.0038 parts 1156.0000 machines 32 lands 8 seen 9 crew 10 saved 163 ideas 5 light 0.00 events 3042
+36000 day 31 pwr 340.0000 h2o 219.9461 o2 159.8343 bio 237.5110 used 0.1291 mood 87.8737 ore 7.0460 parts 1325.0000 machines 34 lands 8 seen 9 crew 10 saved 182 ideas 5 light 0.00 events 3202
+38400 day 33 pwr 340.0000 h2o 159.9397 o2 159.8673 bio 263.0409 used 0.1407 mood 72.9849 ore 6.0041 parts 1321.0000 machines 36 lands 8 seen 9 crew 11 saved 198 ideas 5 light 0.00 events 3371
+40800 day 35 pwr 340.0000 h2o 159.8216 o2 159.8183 bio 246.1607 used 0.1453 mood 77.9251 ore 6.0055 parts 1500.0000 machines 35 lands 8 seen 9 crew 11 saved 223 ideas 5 light 0.00 events 3566
+43200 day 37 pwr 340.0000 h2o 159.8095 o2 159.7429 bio 378.6613 used 0.1540 mood 81.4124 ore 7.1669 parts 1661.0000 machines 36 lands 8 seen 9 crew 12 saved 239 ideas 5 light 0.00 events 3762
+45600 day 39 pwr 340.0000 h2o 159.8029 o2 159.8010 bio 399.6177 used 0.1588 mood 80.6209 ore 6.0059 parts 1742.0000 machines 36 lands 8 seen 9 crew 12 saved 266 ideas 5 light 52.80 events 3957
+48000 day 41 pwr 340.0000 h2o 159.8082 o2 159.8086 bio 355.8135 used 0.1635 mood 80.9943 ore 6.0063 parts 2030.0000 machines 36 lands 8 seen 9 crew 12 saved 290 ideas 5 light 60.00 events 4157
+end: day 41, won 39, over false, goals 26

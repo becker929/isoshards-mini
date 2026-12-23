@@ -5,6 +5,7 @@
 mod entities;
 mod events;
 mod game;
+mod landing;
 mod maths;
 mod near;
 mod orders;
@@ -22,6 +23,7 @@ mod world;
 pub use entities::*;
 pub use events::*;
 pub use game::*;
+pub use landing::*;
 pub(crate) use maths::*;
 pub use near::*;
 pub use rng::*;

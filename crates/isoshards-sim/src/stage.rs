@@ -1,6 +1,6 @@
 //! Setting a scene for the film and for tests. The game itself never calls this.
 //! One order per line, for example `set parts 134`, `machine hill1 beacon`, `work hill1 2.5`.
-//! `hill1` is the first plot on the first hill, `home2` the second free plot around the habitat, `s12` cell 12.
+//! `hill1` is the first plot on the first hill, `home2` the second plot at home, counted from the last, `s12` cell 12.
 
 use crate::*;
 
@@ -15,11 +15,13 @@ impl Game {
         let word = |i: usize| w.get(i).copied();
         let num = |i: usize| word(i)?.parse::<f64>().ok().filter(|n| n.is_finite());
         match word(0)? {
+            "settle" => self.settle(word(1).map_or(Some(0), |w| self.slot_from_str(w))?, 0.03),
             "set" => {
                 let v = num(2)?;
                 match word(1)? {
                     "pwr" => self.pwr = v,
                     "h2o" => self.h2o = v,
+                    "used" => self.used = v,
                     "o2" => self.o2 = v,
                     "bio" => self.bio = v,
                     "parts" => self.parts = v,
@@ -74,13 +76,17 @@ impl Game {
                 self.weather = Some(WeatherState { id: WeatherId::Storm, left: 1 });
             }
             "machine" => {
-                let slot = self.slot_from_str(word(1)?).filter(|&s| s != HAB_SLOT)?;
+                let hab = self.hab().map(|m| m.slot_id);
+                let slot = self.slot_from_str(word(1)?).filter(|&s| Some(s) != hab)?;
                 let ty = MachType::from_str(word(2)?).filter(|&t| t != MachType::Hab)?;
                 self.clear_slot(slot);
                 self.place_machine(ty, slot, ty.spec().shifts);
                 self.finish(slot);
             }
-            "clear" => self.clear_slot(self.slot_from_str(word(1)?).filter(|&s| s != HAB_SLOT)?),
+            "clear" => {
+                let hab = self.hab().map(|m| m.slot_id);
+                self.clear_slot(self.slot_from_str(word(1)?).filter(|&s| Some(s) != hab)?);
+            }
             "finish" => {
                 for slot in self.machines.iter().map(|m| m.slot_id).collect::<Vec<_>>() {
                     self.finish(slot);
@@ -178,11 +184,12 @@ impl Game {
     pub fn slot_from_str(&self, s: &str) -> Option<u8> {
         let (word, n) = split_number(s);
         let region = match word {
-            "hab" => return Some(HAB_SLOT),
+            "hab" => return self.hab().map(|m| m.slot_id),
             "s" => return Some(n as u8).filter(|&s| (s as usize) < NUM_SLOTS),
             "home" => {
-                let free = (1..CELLS as u8).filter(|s| !self.world.start.contains(s));
-                return free.chain(self.world.start).nth(n.max(1) - 1);
+                // The first machines usually stand in the first cells, so count from the other end
+                let hab = self.hab().map(|m| m.slot_id);
+                return (0..CELLS as u8).rev().filter(|&s| Some(s) != hab).nth(n.max(1) - 1);
             }
             _ => self.region_from_str(word)?,
         };

@@ -416,11 +416,7 @@ pub fn play(p: &Plan, seed: i32, days: u32) -> Run {
     // The page draws its seed from one roll of the dice; do the same, so runs compare
     let first = (Rng::new(seed).next_f64() * 4294967296.0) as u32;
     let mut g = Game::new(first as i32);
-    let mut n = 0;
-    while (!g.intro_done || g.crew.len() < 3) && n < 4000 {
-        g.step_sim(DT, None);
-        n += 1;
-    }
+    g.settle((first % CELLS as u32) as u8, DT);
     let mut log = Run { peak: 3, world: g.world.kind.as_str(), ..Run::default() };
     let mut done = vec![false; p.queue.len()];
     let mut t = 0.0;

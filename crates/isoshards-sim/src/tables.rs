@@ -486,7 +486,7 @@ pub const MACH_SPECS: [MachSpec; NUM_MACH_TYPES] = [
     MachSpec { id: "beacon", name: "Beacon", kind: Kind::Home, cost: 60.0, shifts: 3, passive: true, one: true, power: 0.8, land: Some(LandId::Hill), ..DEFAULT_SPEC },
 ];
 
-/// The first four machines go on `World::start`, in this order
+/// The cheap one of each kind a base cannot do without
 pub const FIRST_MACHINES: [MachType; 4] = [MachType::Solar, MachType::Filter, MachType::Maker, MachType::Planter];
 
 /// Where the crew stand when they rest: around the habitat

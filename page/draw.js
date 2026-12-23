@@ -192,10 +192,10 @@ function drawWire(a, b, live, speed, color, nowSec, seed) {
 
 // Machines feed the middle of their cluster, and clusters feed each other all the way home
 function drawWires(nowSec) {
-  if (!getMachine('hab')) return;
+  if (!habitat()) return;
   const busy = new Map();
   state.machines.forEach((m, i) => {
-    if (m.kind === 'hab' || m.buildLeft || m.buildAnim < 0.75) return;
+    if (m.buildLeft || m.buildAnim < 0.75) return;
     const r = regionOf(m.region), live = m.running || typeOf(m).passive;
     if (live || !busy.has(r.n)) busy.set(r.n, m);
     if (Math.hypot(m.x - r.x, m.z - r.z) > 1) drawWire(m, r, live, 0.25 + 0.3 * m.condition / 100, HUE[m.kind], nowSec, 400 + i * 4);
@@ -226,7 +226,7 @@ function drawLinks(slotId, type, nowSec) {
 
 function drawPad(pad) {
   if (getMachine(pad.id)) return;
-  const ready = state.parts >= 10, picked = sheet && sheet.kind === 'pad' && sheet.id === pad.id;
+  const ready = landing() || state.parts >= 10, picked = sheet && sheet.kind === 'pad' && sheet.id === pad.id;
   if (picked) wash(flat(pad.hex), HUE.star, 0.5, 500);
   ctx.globalAlpha = ready || picked ? 1 : 0.3;
   pen(ready ? 3.4 : 2, ready ? HUE.star : INK);
@@ -697,6 +697,15 @@ const cargoThumb = (id) => thumb('cargo' + id, () => {
   for (const [ox, oz, y] of [[-0.4, -0.3, 0], [0.45, -0.2, 0], [0, 0.45, 0], [0, 0, 0.75]]) box(MID + ox, MID + oz, 0.38, 0.38, y, y + 0.7, c, 860 + ox * 10);
 });
 
+// It brought everyone, and stays until the base can stand alone
+function drawLander() {
+  const { x, z } = SHIP_POS, y = landing() ? 0 : state.time * state.time * 2.2;
+  pen(2.4); for (const [ox, oz] of [[-1, 0.5], [1, 0.5], [1, -0.5]]) seg(P(x + ox * 0.6, y + 0.5, z + oz), P(x + ox * 1.05, y, z + oz * 1.4), 970 + ox); ctx.stroke();
+  box(x, z, 0.85, 0.62, y + 0.4, y + 1.3, HUE.crew, 975, 1, 2.3);
+  box(x, z, 0.5, 0.4, y + 1.3, y + 1.8, null, 979, 1, 2);
+  if (y) { const f = P(x, y + 0.3, z); pen(2.6, HUE.pwr); for (const o of [-12, 0, 12]) seg([f[0] + o, f[1] + 6], [f[0] + o, f[1] + 26], 983 + o + boil); ctx.stroke(); }
+}
+
 function drawShip(nowSec) {
   const s = state.ship, down = shipDown();
   const y = (1 - down) * 16;
@@ -937,7 +946,7 @@ function drawFarTrouble() {
 function drawField(nowSec, em, card = false) {
   drawSky(nowSec, em);
   drawGround(nowSec, em);
-  if (state.introDone && !card) for (const s of plots()) drawPad(s);
+  if (!card) for (const s of plots()) drawPad(s);
   drawWires(nowSec);
 
   RENDER_ITEMS.length = 0;
@@ -946,13 +955,14 @@ function drawField(nowSec, em, card = false) {
   state.crew.forEach((c, i) => item(c.x, c.z, () => drawCrew(c, nowSec, i)));
   if (state.parts > 0) item(PARTS_POS.x, PARTS_POS.z, drawParts);
   if (state.ship) item(SHIP_POS.x, SHIP_POS.z, () => drawShip(nowSec));
+  if (landing() || state.time < 3) item(SHIP_POS.x, SHIP_POS.z, () => drawLander());
   for (const b of builders()) RENDER_ITEMS.push({ d: depthOf(b.x, b.z) + 0.35, draw: () => drawBot(b, nowSec) });
   for (const r of REGIONS) if (r.n && seen(r)) for (const c of r.wild) item(c.x, c.z, () => { ctx.globalAlpha = regionOpen(r) ? 1 : 0.45; landArt(r.land, c.x, c.z, 1000 + c.x * 7 + c.z * 3 | 0, nowSec); ctx.globalAlpha = 1; });
   for (const o of state.lands) if (o.buildLeft) item(o.x, o.z, () => { const p = P(o.x, 0.6, o.z); progressRing(p[0], p[1], HUE.star, workDone(o)); });
   for (const d of state.drops) item(d.x, d.z, () => drawDrop(d, nowSec));
   if (state.cat) item(state.cat.x, state.cat.z, () => drawCat(state.cat, nowSec));
   const ghost = sheet && sheet.kind === 'pad' && sheet.pick && slotOf(sheet.id);
-  if (ghost) item(ghost.x, ghost.z, () => { ctx.globalAlpha = 0.55; drawMachine({ thumb: true, type: sheet.pick, kind: TYPES[sheet.pick].kind, x: ghost.x, z: ghost.z, rx: 0.94, rz: 0.94, condition: 100, crop: 60, stage: 1, buildAnim: 1, bump: 0, shake: 0, telegraph: 0, running: false }, nowSec); ctx.globalAlpha = 1; });
+  if (ghost) item(ghost.x, ghost.z, () => { ctx.globalAlpha = 0.55; drawMachine({ thumb: true, type: sheet.pick, kind: TYPES[sheet.pick].kind, x: ghost.x, z: ghost.z, rx: sheet.pick === 'hab' ? 1.42 : 0.94, rz: sheet.pick === 'hab' ? 0.92 : 0.94, condition: 100, crop: 60, stage: 1, buildAnim: 1, bump: 0, shake: 0, telegraph: 0, running: false }, nowSec); ctx.globalAlpha = 1; });
   RENDER_ITEMS.sort((a, b) => a.d - b.d);
   for (const r of RENDER_ITEMS) r.draw();
   if (ghost) drawLinks(sheet.id, sheet.pick, nowSec);
