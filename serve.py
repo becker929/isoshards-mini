@@ -134,9 +134,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().send_head()
 
 
+class Server(http.server.ThreadingHTTPServer):
+    # The page asks for ten files at once. With the usual line of 5, some were turned away and the
+    # game came up half loaded.
+    request_queue_size = 128
+
+
 def main():
     handler = functools.partial(Handler, directory=BASE_DIR)
-    server = http.server.ThreadingHTTPServer((BIND_HOST, PORT), handler)
+    server = Server((BIND_HOST, PORT), handler)
     print(f"Serving {BASE_DIR} at http://{BIND_HOST}:{PORT}/", flush=True)
     server.serve_forever()
 
