@@ -485,7 +485,7 @@ function refreshSheet() {
       more();
     }
     if (d.wishes && d.wishes.length) {
-      add('h3', '', `Big ship on day 10: ${BIG_PARTS} parts for each`);
+      add('h3', '', `Big ship on day 10: ${BIG_PARTS} parts for each, and a faster builder for all three`);
       const ul = add('ul', 'goals wishes');
       for (const [text, done] of d.wishes) { const li = add('li', done ? 'done' : '', '', ul); add('span', '', text, li); }
     }

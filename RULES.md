@@ -23,6 +23,7 @@ If the reference games fail and you did not mean to change a rule, you broke one
 | `maths.rs` | Sine, cosine and distance that give the same digits everywhere |
 | `save.rs`, `events.rs`, `rng.rs` | Saves, news for the page, dice |
 | `rules_json.rs` | Hands the numbers to the page |
+| `landing.rs` | The start, before the clock runs, and the big ship of day 10 |
 | `stage.rs` | Sets a scene for the film and tests: `set parts 134`, `machine hill1 beacon` |
 | `crates/isoshards-wasm/src/lib.rs` | The functions the page can call |
 | `scripts/bridge.js` | Wraps those functions for JavaScript. `sim_wasm.js` is made from it, so never edit that one |

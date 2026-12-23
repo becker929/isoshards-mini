@@ -64,3 +64,19 @@ fn the_big_ship_pays_for_wishes() {
     assert_eq!(g.parts, before + 16.0 + 3.0 * BIG_PARTS);
     assert!(g.helper && g.build_secs(1) < SHIFT_SEC);
 }
+
+/// A real game ended like this: the ice came, but the air was gone and one air maker was too slow
+#[test]
+fn a_supply_ship_saves_people_who_can_still_be_saved() {
+    let mut g = Game::new(3);
+    g.settle(0, 0.05);
+    for line in ["set shift 20", "set h2o 0", "set o2 10", "set bio 50", "set pwr 100"] {
+        assert!(g.stage(line), "{line}");
+    }
+    g.crew.iter_mut().for_each(|c| c.hp = 15.0);
+    g.next_shift();
+    wait(&mut g, 12.0);
+    assert_eq!(g.crew_now(), 3);
+    assert!(g.crew.iter().all(|c| c.hp > 50.0), "{:?}", g.crew.iter().map(|c| c.hp).collect::<Vec<_>>());
+    assert!(g.notes.iter().any(|n| n.tale == Tale::Saved as u8));
+}
