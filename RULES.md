@@ -19,6 +19,8 @@ If the reference games fail and you did not mean to change a rule, you broke one
 | `near.rs` | What neighbors do for each other |
 | `orders.rs` | What a player can do |
 | `step.rs`, `workers.rs`, `route.rs` | Time passing, robots and crew, walking |
+| `tape.rs` | Records a game as its seed and orders, and plays it back |
+| `maths.rs` | Sine, cosine and distance that give the same digits everywhere |
 | `save.rs`, `events.rs`, `rng.rs` | Saves, news for the page, dice |
 | `rules_json.rs` | Hands the numbers to the page |
 | `stage.rs` | Sets a scene for the film and tests: `set parts 134`, `machine hill1 beacon` |
@@ -26,7 +28,18 @@ If the reference games fail and you did not mean to change a rule, you broke one
 | `scripts/bridge.js` | Wraps those functions for JavaScript. `sim_wasm.js` is made from it, so never edit that one |
 | `page/` | Words (`TYPE_LINES`, `LAND_WORDS`, `GOAL_WORDS`), drawing, touch, sound |
 
+## Recorded games
+The page records each game: its seed, and every order with the moment it was given. The same rules then play the same game, to the last digit, in a browser or in the native program.
+
+- `./target/release/isoshards-eval --replay FOLDER [--orders] [--json PATH]` replays games played under today's rules.
+- `python3 scripts/replay.py FOLDER` also handles older ones: it builds the rules each game was played with. Add `--now` to try those players' orders under today's rules.
+- The page sends its games only if the host adds `<meta name="games" content="URL">` (`page/share.js`). It posts `{id, rules, tape}`. The id is random and new for each game. The menu has a switch.
+- A new thing a player can do needs a line in `Order` (`tape.rs`), at the end of `code` and `from_code`. In `isoshards-wasm`, orders go through `order(...)`, or they are missing from the recording.
+- Commit rules before anyone plays them, or their games cannot be replayed later.
+
 ## Traps
+- Use `maths.rs`, never `x.sin()` or `x.hypot(y)`: the built-in ones can differ between a browser and a computer. A test checks this.
+- Do not let anything outside the rules (the clock, the page's dice, the frame rate) change a game. Time only moves in ticks.
 - `state` in the page is a copy, made again after every step. Writing to it changes nothing. Use an order, or `GAME.stage(...)` in the film.
 - Panels ask Rust (`allowed`, `landCost`, `betterOf`, `canPayTune`...). Do not work out a price in the page.
 - A new machine needs its line in `TYPE_LINES` and a drawing in `DRAW`.

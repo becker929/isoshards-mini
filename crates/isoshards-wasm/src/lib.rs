@@ -5,7 +5,7 @@ use std::cell::UnsafeCell;
 
 use isoshards_sim::{
     rules_json,
-    CargoId, Game, IdeaId, Kind, MachType, ShipKind, SiteId, DEALS, MAX_CREW, MAX_DROPS,
+    CargoId, Game, IdeaId, Kind, MachType, Order, ShipKind, SiteId, Tape, DEALS, NOBODY, TICK, MAX_CREW, MAX_DROPS,
     MAX_LANDS, MAX_MACHINES, MAX_UI_EVENTS, UI_EVENT_STRIDE,
 };
 
@@ -15,6 +15,8 @@ struct WasmState {
     ui_events: Vec<f64>,
     n_ui_events: usize,
     save_buf: Vec<u8>,
+    /// Records the game. None once it was staged, or loaded without its recording.
+    tape: Option<Tape>,
     text: String,
 }
 
@@ -46,6 +48,7 @@ fn with_state<R>(f: impl FnOnce(&mut WasmState) -> R) -> R {
         game.record_ui_events = true;
         WasmState {
             game,
+            tape: Some(Tape::new(1)),
             snap: [0.0; SNAP_LEN],
             ui_events: vec![0.0; MAX_UI_EVENTS * UI_EVENT_STRIDE],
             n_ui_events: 0,
@@ -87,6 +90,7 @@ fn kind_from_u8(v: u8) -> Option<Kind> {
 pub extern "C" fn sim_init(seed: i32) {
     with_state(|st| {
         st.game = Game::new(seed);
+        st.tape = Some(Tape::new(seed));
         st.game.record_ui_events = true;
         st.n_ui_events = 0;
     });
@@ -103,32 +107,41 @@ pub extern "C" fn sim_set_record_ui_events(enabled: u8) {
     });
 }
 
+/// Time only moves here, in whole ticks (`TICK`), so that a recorded game can be replayed
 #[no_mangle]
-pub extern "C" fn sim_fast_forward_intro(dt: f64) {
+pub extern "C" fn sim_ticks(n: u32, held_crew_id: i32) {
     with_state(|st| {
-        st.game.fast_forward_intro(dt);
-        st.game.clear_events();
-        st.game.clear_ui_events();
-        st.n_ui_events = 0;
+        let held = u8::try_from(held_crew_id).unwrap_or(NOBODY);
+        for _ in 0..n {
+            match &mut st.tape {
+                Some(t) => { t.tick(&mut st.game, held); }
+                None => st.game.step_sim(TICK, Some(held).filter(|&h| h != NOBODY)),
+            }
+        }
     });
 }
 
-/// `held_crew_id < 0` means no crew is currently being dragged.
-#[no_mangle]
-pub extern "C" fn sim_step(dt: f64, held_crew_id: i32) {
+/// Every order goes through here, and onto the recording
+fn order(o: Order) -> u8 {
     with_state(|st| {
-        let held = if held_crew_id >= 0 {
-            Some(held_crew_id as u8)
-        } else {
-            None
-        };
-        st.game.step_sim(dt, held);
-    });
+        if let Some(t) = &mut st.tape {
+            t.note(o);
+        }
+        u8::from(st.game.obey(o))
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn sim_speed(n: u8) {
+    order(Order::Speed(n));
 }
 
 #[no_mangle]
 pub extern "C" fn sim_next_shift() {
-    with_state(|st| st.game.next_shift());
+    with_state(|st| {
+        st.tape = None;
+        st.game.next_shift();
+    });
 }
 
 // ---------------------------------------------------------------------------
@@ -137,118 +150,98 @@ pub extern "C" fn sim_next_shift() {
 
 #[no_mangle]
 pub extern "C" fn sim_build(slot_id: u8, ty: u8) -> u8 {
-    with_state(|st| {
-        let Some(mt) = MachType::from_u8(ty) else {
-            return 0;
-        };
-        u8::from(st.game.build(slot_id, mt))
-    })
+    MachType::from_u8(ty).map_or(0, |ty| order(Order::Build(slot_id, ty)))
 }
 
 #[no_mangle]
 pub extern "C" fn sim_upgrade_slot(slot_id: u8) -> u8 {
-    with_state(|st| u8::from(st.game.upgrade_slot(slot_id)))
+    order(Order::Swap(slot_id))
 }
 
 #[no_mangle]
 pub extern "C" fn sim_tune_slot(slot_id: u8) -> u8 {
-    with_state(|st| u8::from(st.game.tune_slot(slot_id)))
+    order(Order::Improve(slot_id))
 }
 
 #[no_mangle]
 pub extern "C" fn sim_scrap_slot(slot_id: u8) -> u8 {
-    with_state(|st| u8::from(st.game.scrap_slot(slot_id)))
+    order(Order::TakeDown(slot_id))
 }
 
 #[no_mangle]
 pub extern "C" fn sim_buy_land(region: u8) -> u8 {
-    with_state(|st| u8::from(st.game.buy_land(region)))
+    order(Order::Open(region))
 }
 
 /// `ci` 255: whoever is best placed to go
 #[no_mangle]
 pub extern "C" fn sim_look_at(ci: u8, region: u8) -> u8 {
-    with_state(|st| {
-        let who = if ci == 255 { st.game.best_scout(region) } else { Some(ci as usize) };
-        u8::from(who.is_some_and(|c| st.game.look_at(c, region)))
-    })
+    order(Order::Look(ci, region))
 }
 
 #[no_mangle]
 pub extern "C" fn sim_light_beacon() -> u8 {
-    with_state(|st| u8::from(st.game.light_beacon()))
+    order(Order::Light)
 }
 
 #[no_mangle]
 pub extern "C" fn sim_assign_crew(ci: u8, slot_id: u8) -> u8 {
-    with_state(|st| u8::from(st.game.assign_crew_to_slot(ci as usize, slot_id, true)))
+    order(Order::Send(ci, slot_id))
 }
 
 #[no_mangle]
 pub extern "C" fn sim_send_home(ci: u8) {
-    with_state(|st| {
-        st.game.send_home(ci as usize);
-    });
+    order(Order::Rest(ci));
 }
 
 #[no_mangle]
 pub extern "C" fn sim_take_cargo(cargo_id: u8) -> u8 {
-    with_state(|st| {
-        let Some(cid) = CargoId::from_u8(cargo_id) else {
-            return 0;
-        };
-        u8::from(st.game.take_cargo(cid))
-    })
+    CargoId::from_u8(cargo_id).map_or(0, |id| order(Order::Cargo(id)))
 }
 
 #[no_mangle]
 pub extern "C" fn sim_take_crew(opt_idx: u8) -> u8 {
-    with_state(|st| u8::from(st.game.take_crew(opt_idx as usize)))
+    order(Order::Crew(opt_idx))
 }
 
 #[no_mangle]
 pub extern "C" fn sim_take_deal(deal_idx: u8) -> u8 {
-    with_state(|st| u8::from(st.game.take_deal(deal_idx as usize)))
+    order(Order::Deal(deal_idx))
 }
 
 #[no_mangle]
 pub extern "C" fn sim_dismiss_ship() {
-    with_state(|st| st.game.dismiss_ship());
+    order(Order::Dismiss);
 }
 
 #[no_mangle]
 pub extern "C" fn sim_take_drop(drop_id: u32) -> u8 {
-    with_state(|st| u8::from(st.game.take_drop(drop_id)))
+    order(Order::Drop(drop_id))
 }
 
 #[no_mangle]
 pub extern "C" fn sim_take_idea(idea_id: u8) -> u8 {
-    with_state(|st| {
-        let Some(id) = IdeaId::from_u8(idea_id) else {
-            return 0;
-        };
-        u8::from(st.game.take_idea(id))
-    })
+    IdeaId::from_u8(idea_id).map_or(0, |id| order(Order::Idea(id)))
 }
 
 #[no_mangle]
 pub extern "C" fn sim_pet_cat() {
-    with_state(|st| st.game.pet_cat());
+    order(Order::PetCat);
 }
 
 #[no_mangle]
 pub extern "C" fn sim_tap_crew(ci: u8) {
-    with_state(|st| st.game.tap_crew(ci as usize));
+    order(Order::TapCrew(ci));
 }
 
 #[no_mangle]
 pub extern "C" fn sim_toggle_alone(ci: u8) {
-    with_state(|st| st.game.toggle_alone(ci as usize));
+    order(Order::Alone(ci));
 }
 
 #[no_mangle]
 pub extern "C" fn sim_keep_going() {
-    with_state(|st| st.game.keep_going());
+    order(Order::KeepGoing);
 }
 
 // ---------------------------------------------------------------------------
@@ -268,6 +261,24 @@ pub extern "C" fn sim_export_save_len() -> usize {
     with_state(|st| st.save_buf.len())
 }
 
+/// The recording so far, in the save buffer. 0: there is none.
+#[no_mangle]
+pub extern "C" fn sim_tape_len() -> usize {
+    with_state(|st| {
+        st.save_buf = st.tape.as_ref().map_or(Vec::new(), |t| t.cut(&st.game));
+        st.save_buf.len()
+    })
+}
+
+/// After loading a save: the recording made with it, from the save buffer
+#[no_mangle]
+pub extern "C" fn sim_resume_tape(len: usize) -> u8 {
+    with_state(|st| {
+        st.tape = st.save_buf.get(..len).and_then(|b| Tape::resume(b, &st.game));
+        u8::from(st.tape.is_some())
+    })
+}
+
 #[no_mangle]
 pub extern "C" fn sim_import_save_ptr(len: usize) -> *mut u8 {
     with_state(|st| {
@@ -284,6 +295,7 @@ pub extern "C" fn sim_import_save(len: usize) -> u8 {
         }
         let ok = st.game.import_save(&st.save_buf[..len]);
         if ok {
+            st.tape = None; // until sim_resume_tape brings it back
             st.game.clear_events();
             st.game.clear_ui_events();
             st.n_ui_events = 0;
@@ -510,6 +522,7 @@ pub extern "C" fn sim_notes() -> *const u8 {
 #[no_mangle]
 pub extern "C" fn sim_stage(len: usize) -> u8 {
     with_state(|st| {
+        st.tape = None;
         let ok = st
             .save_buf
             .get(..len)

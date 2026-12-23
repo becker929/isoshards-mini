@@ -81,10 +81,13 @@ Tap a machine in the build menu once to see it on the plot, with lines to its ne
 | `sim_wasm.js` | The rules as the page loads them. Made by `scripts/build_sim.sh` |
 | `isoshards-eval/` | Automatic players: simple ones, evolved ones, and a slow, human-like one |
 | `rules_trace.txt` | 12 reference games that catch any change to the rules |
-| `RULES.md` | How to change a rule |
+| `scripts/replay.py` | Plays recorded games again, each under its own rules |
+| `RULES.md` | How to change a rule, and how games are recorded |
 | `AGENT_GUIDE.md` | Design pillars and autonomous iteration playbook for `"improve isoshards mini"` |
 
 ## Commands
+The game can record itself: its seed and every order, never who is playing. This repo sends nothing anywhere. A site that hosts the game can ask for the recordings, and then the menu has a switch. See `RULES.md`.
+
 Building the rules needs Rust with the `wasm32-unknown-unknown` target, and Node for the checks. Filming needs Google Chrome on a Mac, and `ffmpeg`.
 
 ```bash

@@ -55,7 +55,7 @@ impl Game {
         let r = self.world.regions.get(region as usize)?;
         let score = |c: &Crew| {
             (if matches!(c.state, CrewState::Idle | CrewState::Rest) { 0.0 } else { 100.0 })
-                + (c.x - r.x).hypot(c.z - r.z)
+                + hypot(c.x - r.x, c.z - r.z)
                 + (100.0 - c.stamina) * 0.3
         };
         (0..self.crew.len())

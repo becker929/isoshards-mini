@@ -4,6 +4,7 @@ function setSimSpeed(sp) {
   simSpeed = sp;
   btnSpeed.textContent = `${sp}×`;
   btnSpeed.className = sp > 1 ? 'on' : '';
+  wasmSim.speed(sp);
 }
 
 // Speak once, when something changes. After that the drawing carries it.
@@ -106,7 +107,9 @@ function showGameOver() {
 }
 
 function resetGame() {
+  shareGame();
   state = createGame();
+  newGameId();
   fx = { pings: [], sparks: [], floats: [] };
   dropSave();
   ui = freshUi();
@@ -258,7 +261,7 @@ if (kept) {
   openSheet({ kind: 'menu', id: 'menu' });
   if (state.lands.length) wholeBase();
 }
-for (const [on, ev] of [[document, 'visibilitychange'], [window, 'pagehide']]) on.addEventListener(ev, () => { if (ev === 'pagehide' || document.hidden) saveGame(); });
+for (const [on, ev] of [[document, 'visibilitychange'], [window, 'pagehide']]) on.addEventListener(ev, () => { if (ev === 'pagehide' || document.hidden) { saveGame(); shareGame(); } });
 
 let hudAccum = 0;
 function frame(dt, nowSec) {

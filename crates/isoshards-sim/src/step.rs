@@ -243,9 +243,9 @@ impl Game {
                 for _ in 0..20 {
                     let x = HOME_POS.0 + (self.rng.next_f64() - 0.5) * 13.0;
                     let z = HOME_POS.1 + (self.rng.next_f64() - 0.5) * 13.0;
-                    let near_slot = self.world.slots[1..CELLS].iter().any(|p| (p.x - x).hypot(p.z - z) < 1.9);
-                    let near_hab = (x - HOME_POS.0).hypot(z - HOME_POS.1) < 2.4;
-                    let near_drop = self.drops.iter().any(|d| (d.x - x).hypot(d.z - z) < 1.5);
+                    let near_slot = self.world.slots[1..CELLS].iter().any(|p| hypot(p.x - x, p.z - z) < 1.9);
+                    let near_hab = hypot(x - HOME_POS.0, z - HOME_POS.1) < 2.4;
+                    let near_drop = self.drops.iter().any(|d| hypot(d.x - x, d.z - z) < 1.5);
                     if near_slot || near_hab || near_drop {
                         continue;
                     }
@@ -506,7 +506,7 @@ impl Game {
 
     #[inline]
     pub fn wind_now(&self) -> f64 {
-        (0.85 + 0.35 * (self.time * 0.21).sin() + 0.2 * (self.time * 0.57 + 1.0).sin())
+        (0.85 + 0.35 * sin(self.time * 0.21) + 0.2 * sin(self.time * 0.57 + 1.0))
             * if self.weather_is(WeatherId::Storm) { 1.8 } else { 1.0 }
             * self.world.kind.spec().wind
     }

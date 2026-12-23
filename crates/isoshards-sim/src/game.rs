@@ -519,7 +519,7 @@ impl Game {
             }
             let tier = if free { 0.0 } else if c.state == CrewState::Overdrive { 100.0 } else { 200.0 };
             let score = tier
-                + (c.x - m.x).hypot(c.z - m.z)
+                + hypot(c.x - m.x, c.z - m.z)
                 + if c.spec == m.kind { -18.0 } else { 0.0 }
                 + (100.0 - c.stamina) * 0.08
                 + if c.sick > 0.0 { 12.0 } else { 0.0 };

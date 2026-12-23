@@ -26,6 +26,8 @@ struct Args {
     jobs: usize,
     dt: f64,
     json_out: Option<String>,
+    replay: Option<String>,
+    orders: bool,
 }
 
 fn parse_args() -> Args {
@@ -48,6 +50,8 @@ fn parse_args() -> Args {
         jobs: default_jobs,
         dt: 0.05,
         json_out: None,
+        replay: None,
+        orders: false,
     };
     let mut days_given = false;
     let argv: Vec<String> = env::args().collect();
@@ -80,6 +84,8 @@ fn parse_args() -> Args {
             "--polish" => a.polish = next(&mut i).parse().expect("invalid --polish"),
             "--jobs" => a.jobs = next(&mut i).parse().expect("invalid --jobs"),
             "--dt" => a.dt = next(&mut i).parse().expect("invalid --dt"),
+            "--replay" => a.replay = Some(next(&mut i).to_string()),
+            "--orders" => a.orders = true,
             "--json" => a.json_out = Some(next(&mut i).to_string()),
             "-h" | "--help" => {
                 eprintln!(
@@ -89,7 +95,9 @@ fn parse_args() -> Args {
                      The whole game, with land, ideas and the beacon (60 days unless --max-days):\n  \
                      isoshards-eval --ladder [--person]        simple players, from nothing to a sensible plan\n  \
                      isoshards-eval --evolve-all [--person]    evolve plans in 12 niches, check them on unseen seeds\n  \
-                     --person plays with slow, human-like hands"
+                     --person plays with slow, human-like hands\n\
+                     Games people played, as the page recorded them:\n  \
+                     isoshards-eval --replay FILE_OR_FOLDER [--orders] [--json PATH]"
                 );
                 std::process::exit(0);
             }
@@ -472,6 +480,10 @@ fn write_evolve_json(
 
 fn main() {
     let args = parse_args();
+    if let Some(path) = &args.replay {
+        let fine = isoshards_eval::replay::run(path.as_ref(), args.orders, args.json_out.as_deref());
+        std::process::exit(i32::from(!fine));
+    }
     if args.ladder || args.evolve_all {
         let t0 = Instant::now();
         let setup = Setup {

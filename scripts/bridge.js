@@ -5,6 +5,7 @@
 
   const WASM_B64 = "__WASM_B64__";
 
+  const TICKS = 120; // a second: TICK in tape.rs
   const KINDS = ["pwr", "h2o", "o2", "bio", "work", "home", "hab"];
   const UI_COLORS = ["pwr", "h2o", "o2", "bio", "work", "home", "hab", "star", "bad", "ink", "grey"];
   const CREW_STATES = ["idle", "walking", "service", "overdrive", "rest", "dead", "look"];
@@ -94,6 +95,7 @@
     constructor(instance) {
       this.ex = instance.exports;
       this.mem = this.ex.memory;
+      this.owed = 0;
       this.snapLen = this.ex.sim_snapshot_len();
       readRules(this.ex);
       this.rules = RULES;
@@ -104,10 +106,16 @@
     // This game's land. New after init and after loading a game, the same in between.
     readWorld() { this.world = readText(this.ex, this.ex.sim_world()); }
 
-    init(seed = 1) { this.ex.sim_init(seed | 0); this.readWorld(); }
+    init(seed = 1) { this.ex.sim_init(seed | 0); this.owed = 0; this.readWorld(); }
     setRecordUiEvents(enabled) { this.ex.sim_set_record_ui_events(enabled ? 1 : 0); }
-    fastForwardIntro(dt = 0.05) { this.ex.sim_fast_forward_intro(dt); }
-    step(dt, heldCrewNameId = -1) { this.ex.sim_step(dt, heldCrewNameId | 0); }
+    // Time moves in whole ticks, whatever the screen does. The rest waits for the next frame.
+    step(dt, heldCrewNameId = -1) {
+      this.owed += dt * TICKS;
+      const n = Math.floor(this.owed + 1e-6);
+      this.owed -= n;
+      if (n > 0) this.ex.sim_ticks(n, heldCrewNameId | 0);
+    }
+    speed(n) { this.ex.sim_speed(n); }
     nextShift() { this.ex.sim_next_shift(); }
 
     build(slot, ty) {
@@ -194,6 +202,22 @@
       }
     }
 
+    // The whole game so far: its seed and every order (tape.rs). "" when it was staged.
+    exportTapeB64() {
+      const len = this.ex.sim_tape_len();
+      return encodeBase64(new Uint8Array(this.mem.buffer, this.ex.sim_import_save_ptr(len), len));
+    }
+    // After importSave: go on with the recording that was saved with it
+    resumeTapeB64(b64) {
+      try {
+        const bytes = decodeBase64(b64), ptr = this.ex.sim_import_save_ptr(bytes.length);
+        new Uint8Array(this.mem.buffer, ptr, bytes.length).set(bytes);
+        return this.ex.sim_resume_tape(bytes.length) !== 0;
+      } catch {
+        return false;
+      }
+    }
+
     exportSaveBytes() {
       const ptr = this.ex.sim_export_save();
       const len = this.ex.sim_export_save_len();
@@ -206,6 +230,7 @@
       const ptr = this.ex.sim_import_save_ptr(bytes.length);
       new Uint8Array(this.mem.buffer, ptr, bytes.length).set(bytes);
       if (this.ex.sim_import_save(bytes.length) === 0) return false;
+      this.owed = 0;
       this.readWorld();
       return true;
     }

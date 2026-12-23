@@ -6,7 +6,7 @@ use crate::*;
 pub(crate) fn fly_to(x: &mut f64, z: &mut f64, tx: f64, tz: f64, speed: f64, dt: f64) -> bool {
     let dx = tx - *x;
     let dz = tz - *z;
-    let d = dx.hypot(dz);
+    let d = hypot(dx, dz);
     if d <= speed * dt + 0.05 {
         *x = tx;
         *z = tz;
@@ -21,9 +21,9 @@ pub(crate) fn fly_to(x: &mut f64, z: &mut f64, tx: f64, tz: f64, speed: f64, dt:
 #[inline]
 pub(crate) fn orbit_bot(b: &mut Bot, mx: f64, mz: f64, mrx: f64, mrz: f64, dt: f64) -> bool {
     b.build_timer += dt;
-    let a = -core::f64::consts::PI * 0.75 - 1.1 + (b.build_timer * 0.9).sin() * 0.35;
-    b.x = mx + a.cos() * (mrx + 0.45);
-    b.z = mz + a.sin() * (mrz + 0.45);
+    let a = -core::f64::consts::PI * 0.75 - 1.1 + sin(b.build_timer * 0.9) * 0.35;
+    b.x = mx + cos(a) * (mrx + 0.45);
+    b.z = mz + sin(a) * (mrz + 0.45);
     b.weld_tick += dt;
     if b.weld_tick > 0.3 {
         b.weld_tick = 0.0;

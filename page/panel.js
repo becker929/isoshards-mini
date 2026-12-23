@@ -8,7 +8,7 @@ function loadBestDay() {
 const SAVE_KEY = 'isoshards_mini_save_v5';
 function saveGame() {
   if (FILM || !state || !state.introDone || state.crew.length < 3 || state.gameOver) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 5, wasm: wasmSim.exportSaveB64() })); } catch {}
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 5, wasm: wasmSim.exportSaveB64(), tape: wasmSim.exportTapeB64(), id: gameId, rules: RULES.id })); } catch {}
 }
 function dropSave() { if (!FILM) try { localStorage.removeItem(SAVE_KEY); } catch {} }
 function loadGame(raw = null) {
@@ -16,6 +16,8 @@ function loadGame(raw = null) {
     const s = JSON.parse(raw ?? localStorage.getItem(SAVE_KEY));
     if (!s || s.v !== 5 || typeof s.wasm !== 'string') return null;
     if (!wasmSim.importSaveB64(s.wasm)) return null;
+    // A recording holds for one set of rules. After a change the game goes on without one.
+    if (s.id && s.rules === RULES.id && wasmSim.resumeTapeB64(s.tape)) gameId = s.id;
     wasmSim.drainUiEvents();
     readLand();
     syncState();
@@ -55,12 +57,12 @@ Object.assign(host, {
   sound: (name) => SFX[name](),
   say: (...a) => say(...a),
   later: (...a) => later(...a),
-  day: (d) => { if (d > bestDay) { bestDay = d; saveBestDay(d); } },
+  day: (d) => { shareGame(); if (d > bestDay) { bestDay = d; saveBestDay(d); } },
   shift: () => saveGame(),
   died: (c) => { if (selectedCrewId === c.id) selectedCrewId = null; },
   low: () => { if (simSpeed > 1) setSimSpeed(1); },
-  won: () => showWin(),
-  over: () => { dropSave(); showGameOver(); },
+  won: () => { shareGame(); showWin(); },
+  over: () => { dropSave(); shareGame(); showGameOver(); },
 });
 
 const elToast = $('toast'), elSheet = $('sheet'), elParts = $('parts');
@@ -251,10 +253,11 @@ function describe(e) {
   }
   if (e.kind === 'menu') {
     return {
-      title: 'Paused', color: HUE.star, line: `Best run: day ${bestDay}. Your base is saved every shift.`, meters: [],
+      title: 'Paused', color: HUE.star, line: `Best run: day ${bestDay}. Your base is saved every shift.${GAMES_URL ? ' Shared games help make this one better: your moves, never who you are.' : ''}`, meters: [],
       acts: [
         ['Keep playing', closeSheet, true],
         [sfxEnabled ? 'Sound off' : 'Sound on', () => { setAudioEnabled(!sfxEnabled); if (sfxEnabled) { unlockAudio(); SFX.tap(); } }],
+        ...(GAMES_URL ? [[sharing ? 'Share my games: yes' : 'Share my games: no', () => setSharing(!sharing)]] : []),
         ['Turn view', () => { camTargetYaw += Math.PI * 0.5; }],
         ['See it all', () => { closeSheet(); wholeBase(); }],
         [confirmTap === 'reset' ? 'Really start over?' : 'Start over', () => { if (confirmTap === 'reset') resetGame(); else confirmTap = 'reset'; }],

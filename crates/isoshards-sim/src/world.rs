@@ -151,7 +151,7 @@ impl World {
             .map(|a| {
                 slots
                     .iter()
-                    .filter(|b| b.id != a.id && (a.x - b.x).hypot(a.z - b.z) < CELL * 1.2)
+                    .filter(|b| b.id != a.id && hypot(a.x - b.x, a.z - b.z) < CELL * 1.2)
                     .fold(0u64, |m, b| m | 1 << b.id)
             })
             .collect();
@@ -178,7 +178,7 @@ impl World {
     }
 
     pub fn region_at(&self, x: f64, z: f64) -> u8 {
-        let d = |r: &Region| (r.x - x).hypot(r.z - z);
+        let d = |r: &Region| hypot(r.x - x, r.z - z);
         (0..self.regions.len())
             .min_by(|&a, &b| d(&self.regions[a]).total_cmp(&d(&self.regions[b])))
             .unwrap() as u8
@@ -254,7 +254,7 @@ mod tests {
                 assert!(w.near[a.id as usize].count_ones() <= 6);
                 for b in &w.slots {
                     assert_eq!(w.beside(a.id, b.id), w.beside(b.id, a.id));
-                    assert!(a.id == b.id || (a.x - b.x).hypot(a.z - b.z) > CELL * 0.99, "seed {seed}: cells overlap");
+                    assert!(a.id == b.id || hypot(a.x - b.x, a.z - b.z) > CELL * 0.99, "seed {seed}: cells overlap");
                 }
             }
             homes.insert((w.regions[0].near.count_ones(), far[hill]));
