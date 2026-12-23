@@ -55,7 +55,8 @@ Do not ask for permission to choose improvements unless genuinely blocked. Execu
 
 ## 3. Performance and Stack
 - Smooth per-frame `stepSim(dt)` (`dt <= 0.05`). No `backdrop-filter`, no `ctx.setLineDash`, no per-frame gradients.
-- Marker fills are cached patterns (`paint(color, tone)`); keep the set of colors and tones small.
+- Marker fills are cached patterns (`paint(color, tone)`); keep the set of colors and tones small. A tone that changed every frame once filled a phone's memory and made it reload the page. `python3 scripts/check_long_play.py` plays four minutes and checks for that.
+- A phone can close the page without warning. The game saves every second, with the camera and the open panel, and time waits for the first touch after coming back. The same script crashes the page to check it.
 - Scene `dpr` is capped at `1.5` on phones. Words go on the `#labels` canvas at native `dpr` (max 3).
 - `index.html` loads `sim_wasm.js` and `page/`; a new file there needs a lowercase name, or `serve.py` refuses it. `video.html` is a single file. No CDN. `render_video.py`: Python stdlib, Google Chrome and ffmpeg.
 - Size bars by `width` (`setBar`), never `scaleX`: scaling slides the marker stripes and reads as flicker.
